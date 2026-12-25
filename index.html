@@ -78,7 +78,7 @@ ol{list-style:none;padding:0;margin:0}#list li button,#moves li button{width:100
 </main>
 <script>
 {
-const VERSION='1.3';
+const VERSION='1.4';
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const ST={ZK:'Zenkutsu-Dachi',KK:'Kokutsu-Dachi',KB:'Kiba-Dachi',HS:'Heisoku-Dachi',KO:'Kosa-Dachi',RE:'Renoji-Dachi',EIN:'auf einem Bein',SH:'Shizentai'};
 const DIR={v:'vorwärts',r:'rückwärts',s:'seitwärts',o:''};
@@ -260,6 +260,7 @@ async function push(){if(!dbdoc||busy||!dirty)return;busy=true;dirty=false;let o
   if(s.exists&&!touched){const v=s.data();if(v.progs)S.progs=okProgs(v.progs);else{S.own=String(v.own??'');oldOwn()}if(!prog())S.prog='';keep();if(!run)render()}dbdoc=d;if(dirty)push()}catch(e){}})();
 
 /* Stimme und Töne */
+const UA=navigator.userAgent,AND=/Android/i.test(UA),IOS=/iPhone|iPad|iPod/i.test(UA)||/Mac/.test(UA)&&navigator.maxTouchPoints>1;
 let ac,fails=0,cur;
 /* iPhone: Ton muss direkt beim Antippen starten; 'playback' spielt auch bei stummgeschaltetem Klingelton */
 function unlock(mode){fails=0;try{if(navigator.audioSession)navigator.audioSession.type=mode==='kiai'?'play-and-record':'playback'}catch(e){}
@@ -267,10 +268,10 @@ function unlock(mode){fails=0;try{if(navigator.audioSession)navigator.audioSessi
 const beep=(fr=880,d=.15)=>{try{if(ac.state!=='running')ac.resume();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=fr;g.gain.setValueAtTime(.25,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}};
 const limit=(p,ms)=>Promise.race([p,sleep(ms).then(()=>{throw Error('zeit')})]);
 function hush(){try{if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel()}catch(e){}try{tts?.stop()}catch(e){}}
-function speak(t,ms){return new Promise((ok,no)=>{const u=cur=new SpeechSynthesisUtterance(t),v=speechSynthesis.getVoices().find(x=>/^de/i.test(x.lang));if(v)u.voice=v;u.lang=v?v.lang:'de-DE';let on=false;
+function speak(t,ms){return new Promise((ok,no)=>{const u=cur=new SpeechSynthesisUtterance(t),v=speechSynthesis.getVoices().find(x=>/^de/i.test(x.lang));if(v)u.voice=v;u.lang=v?v.lang.replace('_','-'):'de-DE';let on=false;
  u.onstart=()=>on=true;u.onend=()=>ok(true);u.onerror=e=>/cancel|interrupt/.test(e.error)?ok(true):no(Error(e.error));
  speechSynthesis.speak(u);try{speechSynthesis.resume()}catch(e){}
- setTimeout(()=>on||no(Error('stumm')),3500);setTimeout(()=>ok(true),ms)})}
+ setTimeout(()=>on||no(Error('stumm')),AND?6000:3500);setTimeout(()=>ok(true),ms)})}
 /* true, wenn gesprochen wurde. Der erste speak()-Aufruf läuft ohne await, damit er zum Antippen zählt */
 async function say(t){
  const ss=window.speechSynthesis,ms=3000+t.length*130;let was=false;try{was=ss.speaking||ss.pending}catch(e){}
@@ -279,9 +280,10 @@ async function say(t){
  if(own)try{await speak(t,ms);fails=0;return true}catch(e){fails++;try{ss.cancel()}catch(_){}}
  if(tts)try{await limit(tts.speak(t,{language:'de'}),ms+4000);return true}catch(e){}
  beep(660);await sleep(1200);return false}
-const NOTON='Keine Sprachausgabe. Stell die Lautstärke hoch, schalte den Stummmodus aus und prüfe, ob Bluetooth-Kopfhörer verbunden sind. Öffne die Seite am iPhone in Safari.';
+const HILFE=IOS?'Lautstärke hochstellen, während die App spricht, Stummmodus ausschalten und Bluetooth prüfen.':AND?'Medienlautstärke hochstellen (nicht den Klingelton) und Bluetooth prüfen.':'Lautstärke und Kopfhörer prüfen.';
+const NOTON='Keine Sprachausgabe. '+(IOS?'Öffne die Seite in Safari. ':AND?'Öffne die Seite in Chrome. Fehlt die Stimme, installiere in den Android-Einstellungen unter „Sprachausgabe“ (Text-in-Sprache) die deutsche Stimme. ':'')+HILFE;
 $('test').onclick=async()=>{unlock();const p=say('Der Ton funktioniert. Nächste Übung: Mae-Geri.');$('tmsg').textContent='Spricht …';beep(880,.2);
- $('tmsg').textContent=await p?'Ansage abgespielt. Nichts gehört? Lautstärke hochstellen, Stummmodus ausschalten und Bluetooth-Kopfhörer prüfen.':NOTON};
+ $('tmsg').textContent=await p?'Ansage abgespielt. Nichts gehört? '+HILFE:NOTON};
 
 /* Erkennung: D.v ab 1 heißt Bewegung oder Kiai, unter 0,5 Ruhe */
 const D={raw:0,v:0,base:0,stop(){}};
@@ -347,6 +349,6 @@ render();
 $('ver').textContent='Version '+VERSION;
 const neu=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++)if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0);return false};
 async function check(){try{const t=await(await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'})).text(),v=t.match(/const VERSION='([\d.]+)'/)?.[1];if(v&&neu(v,VERSION)){$('upd').hidden=false;$('upd').textContent=`Version ${v} ist da. Jetzt laden`;$('upd').onclick=()=>location.replace(location.pathname+'?v='+v)}}catch(e){}}
-check();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!run)check()});
+check();document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(!run)return check();try{ac?.resume()}catch(e){}navigator.wakeLock?.request('screen').then(l=>{if(run)lock=l;else l.release()}).catch(()=>{})});
 }
 </script></body></html>
