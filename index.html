@@ -26,7 +26,7 @@ header button{background:transparent;color:#fff;padding:8px 12px}header button[a
 #cam{position:absolute;right:12px;bottom:12px;width:92px;height:69px;object-fit:cover;border:2px solid #fff;border-radius:6px;transform:scaleX(-1)}
 h1{white-space:nowrap}@media(max-width:420px){header h1{font-size:20px}}main{max-width:760px;margin:auto;padding:18px max(16px,3vw) 60px}
 </style>
-<header><h1>Karate-Ansage</h1><nav class="row" id="tabs" style="flex:none;flex-wrap:nowrap;gap:4px"><button data-tab="train" aria-pressed="true">Training</button><button data-tab="kata" aria-pressed="false">Kata</button></nav></header>
+<header><div><h1>Karate-Ansage</h1><span id="ver" style="font-size:14px;font-weight:700"></span></div><nav class="row" id="tabs" style="flex:none;flex-wrap:nowrap;gap:4px"><button data-tab="train" aria-pressed="true">Training</button><button data-tab="kata" aria-pressed="false">Kata</button></nav></header>
 <div id="stage"><svg viewBox="-190 -250 380 300" role="img" aria-label="Matte von oben mit deiner Position"><g id="tiles"></g><path id="path" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round"/><g id="dirs"><text x="0" y="-236">vorne</text><text x="-160" y="4">links</text><text x="160" y="4">rechts</text></g><g id="fig"></g></svg><video id="cam" muted playsinline hidden></video></div>
 
 <style>
@@ -36,6 +36,7 @@ h1{white-space:nowrap}@media(max-width:420px){header h1{font-size:20px}}main{max
 #next{margin-top:18px;padding-top:12px;border-top:2px solid var(--soft)}
 </style>
 <main>
+<button id="upd" style="width:100%;margin-bottom:14px" hidden></button>
 <section id="run" hidden><div class="top"><span id="pos"></span><span id="clock"></span></div><p id="name" lang="de"></p><p id="sub"></p><p id="stat" role="status"></p>
 <div class="ctl"><button class="go" id="done">Fertig, nächste Übung</button><button id="pause">Pause</button><button id="again">Nochmal ansagen</button><button id="back">Eine zurück</button><button id="end">Beenden</button></div><p id="next" class="mute"></p></section>
 
@@ -76,6 +77,7 @@ ol{list-style:none;padding:0;margin:0}#list li button,#moves li button{width:100
 </main>
 <script>
 {
+const VERSION='1.2';
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const ST={ZK:'Zenkutsu-Dachi',KK:'Kokutsu-Dachi',KB:'Kiba-Dachi',HS:'Heisoku-Dachi',KO:'Kosa-Dachi',RE:'Renoji-Dachi',EIN:'auf einem Bein',SH:'Shizentai'};
 const DIR={v:'vorwärts',r:'rückwärts',s:'seitwärts',o:''};
@@ -327,5 +329,10 @@ $('again').onclick=()=>{if(run){run.jump=1;run.skip=true;run.paused=false;$('pau
 $('pause').onclick=()=>{if(run){run.paused=!run.paused;$('pause').textContent=run.paused?'Fortsetzen':'Pause';if(run.paused)$('stat').textContent='Pause'}};
 $('end').onclick=()=>{if(run)finish(run)};
 render();
+/* Version: vergleicht mit der Fassung auf dem Server */
+$('ver').textContent='Version '+VERSION;
+const neu=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++)if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0);return false};
+async function check(){try{const t=await(await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'})).text(),v=t.match(/const VERSION='([\d.]+)'/)?.[1];if(v&&neu(v,VERSION)){$('upd').hidden=false;$('upd').textContent=`Version ${v} ist da. Jetzt laden`;$('upd').onclick=()=>location.replace(location.pathname+'?v='+v)}}catch(e){}}
+check();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!run)check()});
 }
 </script></body></html>

@@ -6,6 +6,8 @@ Trainings-App für Shotokan-Karate. Sie sagt die nächste Übung an und schaltet
 - Heian Shodan bis Heian Godan Schritt für Schritt
 - Eigene Trainingsprogramme anlegen und bearbeiten
 
+Die Versionsnummer steht oben in der App unter dem Titel. Gibt es eine neuere, erscheint ein Knopf zum Laden. Bei jeder Änderung `VERSION` in `index.html` erhöhen.
+
 Alles steckt in `index.html`, es muss nichts installiert werden.
 
 ## Online stellen
