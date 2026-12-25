@@ -80,7 +80,7 @@ ol{list-style:none;padding:0;margin:0}#list li button,#moves li button{width:100
 </main>
 <script>
 {
-const VERSION='1.6';
+const VERSION='1.7';
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const ST={ZK:'Zenkutsu-Dachi',KK:'Kokutsu-Dachi',KB:'Kiba-Dachi',HS:'Heisoku-Dachi',KO:'Kosa-Dachi',RE:'Renoji-Dachi',EIN:'auf einem Bein',SH:'Shizentai'};
 const DIR={v:'vorwärts',r:'rückwärts',s:'seitwärts',o:''};
@@ -137,7 +137,7 @@ const MODES={cam:['Kamera','Handy hinstellen. Stehst du still, geht es weiter.']
 const HINT={cam:'Stell das Handy so auf, dass du ganz im Bild bist und sich sonst nichts bewegt. Das Bild wird nur auf dem Gerät ausgewertet und nicht gespeichert.',kiai:'Laute Musik oder andere im Raum können versehentlich weiterschalten. Der Ton wird nicht gespeichert.',body:'Zum Beispiel im Armband am Oberarm. Das Handy muss fest sitzen, sonst wackelt es nach. Der Bildschirm muss an bleiben.',time:'Funktioniert überall, auch in der Claude-App.'};
 
 /* Einstellungen */
-const S={g:6,parts:['kihon','kata'],mode:'cam',hold:2.5,secs:30,sens:1,prep:8,mix:false,tab:'train',own:'',jp:'ja',pron:'',kn:'Heian Sandan',prog:'gruen',progs:[{id:'gruen',name:'6. Kyu, grüner Gürtel',text:`ZK vor 5x Sanbon-Zuki
+const S={g:6,parts:['kihon','kata'],mode:'cam',hold:2.5,secs:30,sens:1,prep:8,mix:false,tab:'train',own:'',jp:'ja',pron:'',v:0,kn:'Heian Sandan',prog:'gruen',progs:[{id:'gruen',name:'6. Kyu, grüner Gürtel',text:`ZK vor 5x Sanbon-Zuki
 KK zurück 5x Shuto-Uke / ZK Gyaku-Tate-Nukite
 ZK vor 5x Yoko-Uraken Jodan (Arm bleibt stehen) / Gyaku-Zuki
 ZK zurück 5x Age-Uke / Gyaku-Zuki
@@ -145,14 +145,17 @@ ZK vor 5x Mae-Geri / Gyaku-Zuki (Zuki stehen lassen)
 ZK zurück 5x Uchi-Ude-Uke / Gyaku-Zuki
 ZK vor 5x Mawashi-Geri Chudan (Arme Chudan-Kamae) (Wendung)
 KB seitlich 3x Yoko-Geri Kekomi Chudan rechts, Beistellschritt (Wendung)
-KB seitlich 3x Yoko-Geri Kekomi Chudan links, Beistellschritt
-Kata Heian Sandan`}]};
+KB seitlich 3x Yoko-Geri Kekomi Chudan links, Beistellschritt`}]};
 const okProgs=a=>(Array.isArray(a)?a:[]).filter(p=>p&&p.id&&typeof p.text==='string').map(p=>({id:String(p.id),name:String(p.name||'Ohne Namen'),text:p.text}));
+/* einmalig ab 1.7: die Kata-Zeile aus dem mitgelieferten Programm nehmen */
+const ohneKata=()=>{for(const p of S.progs)if(p.id==='gruen')p.text=p.text.replace(/\n\s*Kata Heian Sandan\s*$/,'')};
 const oldOwn=()=>{if(S.own.trim()){if(!S.progs.some(p=>p.id==='alt'))S.progs.push({id:'alt',name:'Eigene Übungen',text:S.own});S.own=''}};
 try{const o=JSON.parse(localStorage.getItem('karate-ansage')||'{}');for(const k in S)if(typeof o[k]===typeof S[k])S[k]=o[k];S.parts=(Array.isArray(S.parts)?S.parts:['kihon']).filter(p=>PARTS[p]);if(!G[S.g])S.g=6;if(!K[S.kn])S.kn='Heian Sandan';if(!MODES[S.mode])S.mode='cam';S.progs=okProgs(S.progs);oldOwn();if(!S.progs.some(p=>p.id===S.prog))S.prog=''}catch(e){}
+if(!S.v){ohneKata();S.v=1}
 const keep=()=>{try{localStorage.setItem('karate-ansage',JSON.stringify(S))}catch(e){}};
 let ki=0,off=new Set(),run=null,editing=false,dbdoc=null,tts=null,perms=null,blocked={};
 
+keep();
 /* Matte */
 {let h='';for(let x=-20;x<20;x++)for(let y=-9;y<5;y++){const red=y>=1||y<-6||x<-5||x>=5;h+=`<rect x="${x*50}" y="${y*50-0}" width="50" height="50" fill="${red?'#d3271f':'var(--mat)'}" stroke="${red?'#e4574f':'var(--line)'}"/>`}$('tiles').innerHTML=h}
 let rot=0,lastH=0;
@@ -254,12 +257,12 @@ $('pname').addEventListener('input',()=>{const p=prog();if(!p)return;p.name=$('p
 $('ptext').addEventListener('input',()=>{const p=prog();if(!p)return;p.text=$('ptext').value;store();list()});
 $('pcopy').onclick=()=>{const g=G[S.g],o=[];if(S.parts.includes('kihon'))for(const k of g.kihon){const m=k[3].match(/^(\d+) Mal,? ?(.*)$/);o.push(`${k[0]} ${{v:'vor',r:'zurück',s:'seitlich'}[k[1]]} ${m?m[1]+'x ':''}${k[2]}${m&&m[2]?` (${m[2]})`:''}`)}
  if(S.parts.includes('kata'))o.push('Kata '+g.kata);if(S.parts.includes('step')&&K[g.kata])o.push(g.kata+' Schritt für Schritt');if(S.parts.includes('kumite'))for(const k of g.kumite)o.push(k[0]+': '+k[1]);add(S.g+'. Kyu, meine Fassung',o.join('\n'))};
-async function push(){if(!dbdoc||busy||!dirty)return;busy=true;dirty=false;let ok=true;try{await dbdoc.set({progs:S.progs});$('saved').textContent='Gespeichert.'}catch(e){ok=false;dirty=true;$('saved').textContent='Nur auf diesem Gerät gespeichert.'}busy=false;if(ok&&dirty)push()}
+async function push(){if(!dbdoc||busy||!dirty)return;busy=true;dirty=false;let ok=true;try{await dbdoc.set({progs:S.progs,v:1});$('saved').textContent='Gespeichert.'}catch(e){ok=false;dirty=true;$('saved').textContent='Nur auf diesem Gerät gespeichert.'}busy=false;if(ok&&dirty)push()}
 (async()=>{const c=window.claude;if(!c?.use)return;
  c.use('tts').then(t=>tts=t).catch(()=>{});
  c.use('permissions').then(async p=>{perms=p;if(!p)return;for(const[m,n]of[['cam','camera'],['kiai','microphone'],['body','motion']])try{if(await p.state(n)==='unavailable')blocked[m]=1}catch(e){}if(Object.keys(blocked).length&&!run){if(blocked[S.mode])S.mode='time';render()}}).catch(()=>{});
  try{const[db,u]=await Promise.all([c.use('db'),c.use('user')]);const id=u&&await u.id();if(!db||!id)return;const d=db.doc('data/users/'+id+'/own');const s=await d.get();if(s.metadata?.fromCache)return;
-  if(s.exists&&!touched){const v=s.data();if(v.progs)S.progs=okProgs(v.progs);else{S.own=String(v.own??'');oldOwn()}if(!prog())S.prog='';keep();if(!run)render()}dbdoc=d;if(dirty)push()}catch(e){}})();
+  if(s.exists&&!touched){const v=s.data();if(v.progs){S.progs=okProgs(v.progs);if(!v.v)ohneKata()}else{S.own=String(v.own??'');oldOwn()}if(!prog())S.prog='';keep();if(!run)render()}dbdoc=d;if(dirty)push()}catch(e){}})();
 
 /* Stimme und Töne */
 const UA=navigator.userAgent,AND=/Android/i.test(UA),IOS=/iPhone|iPad|iPod/i.test(UA)||/Mac/.test(UA)&&navigator.maxTouchPoints>1;
