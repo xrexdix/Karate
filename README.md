@@ -4,7 +4,7 @@ Trainings-App für Shotokan-Karate. Sie sagt die nächste Übung an und schaltet
 
 - Prüfungsprogramm vom 8. bis 3. Kyu
 - Heian Shodan bis Heian Godan Schritt für Schritt
-- Liste für eigene Übungen
+- Eigene Trainingsprogramme anlegen und bearbeiten
 
 Alles steckt in `index.html`, es muss nichts installiert werden.
 
@@ -14,4 +14,4 @@ Alles steckt in `index.html`, es muss nichts installiert werden.
 2. Unter **Branch** `main` und `/ (root)` wählen und speichern.
 3. Nach kurzer Zeit läuft die App unter <https://xrexdix.github.io/Karate/>.
 
-Kamera, Mikrofon und Bewegungssensor brauchen die https-Adresse. Bild und Ton werden nur auf dem Gerät ausgewertet und nicht gespeichert. Eigene Übungen bleiben im Browser des Geräts.
+Kamera, Mikrofon und Bewegungssensor brauchen die https-Adresse. Bild und Ton werden nur auf dem Gerät ausgewertet und nicht gespeichert. Eigene Programme bleiben im Browser des Geräts.

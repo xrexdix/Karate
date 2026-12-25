@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <title>Karate-Ansage</title>
-<meta name="claude:search" content="Trainings-App für Shotokan-Karate auf Deutsch. Sie sagt die nächste Übung laut an und schaltet weiter, sobald man still steht, einen Kiai ruft oder die Zeit um ist. Enthält Prüfungsprogramme vom 8. bis 3. Kyu, die Kata Heian Shodan bis Godan Schritt für Schritt auf einer blau-roten Matte und eine Liste für eigene Übungen. Auch: Karate-Trainer, Kihon-Ansage, Kata-Coach.">
+<meta name="claude:search" content="Trainings-App für Shotokan-Karate auf Deutsch. Sie sagt die nächste Übung laut an und schaltet weiter, sobald man still steht, einen Kiai ruft oder die Zeit um ist. Enthält Prüfungsprogramme vom 8. bis 3. Kyu, die Kata Heian Shodan bis Godan Schritt für Schritt auf einer blau-roten Matte und eigene Trainingsprogramme, die man selbst anlegt und bearbeitet. Auch: Karate-Trainer, Kihon-Ansage, Kata-Coach.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
 <style>
@@ -43,7 +43,8 @@ h1{white-space:nowrap}@media(max-width:420px){header h1{font-size:20px}}main{max
 .opt{display:grid;gap:8px}.opt button{text-align:left;display:grid;padding:10px 14px}.opt small{font-weight:500;font-size:14px;line-height:1.35}
 @media(min-width:620px){.opt{grid-template-columns:1fr 1fr}}
 label.sl{display:grid;gap:2px;margin-top:14px;font-weight:700}input[type=range]{width:100%;height:44px;accent-color:var(--red);margin:0}
-textarea{width:100%;min-height:130px;border:2px solid var(--soft);border-radius:8px;background:var(--bg);padding:10px 12px;resize:vertical}
+#edit{border:2px solid var(--mat);border-radius:8px;padding:14px;margin-top:10px}#edit label{display:block;font-weight:700;margin:0 0 4px}#edit textarea{margin-bottom:8px;line-height:1.6}
+textarea,#pname{width:100%;border:2px solid var(--soft);border-radius:8px;background:var(--bg);padding:10px 12px}#pname{min-height:46px;margin-bottom:12px}textarea{min-height:130px;resize:vertical}
 #msg{background:var(--soft);border-radius:8px;padding:12px 14px;margin-bottom:14px}
 ol{list-style:none;padding:0;margin:0}#list li button,#moves li button{width:100%;text-align:left;border-radius:0;background:none;border-bottom:1px solid var(--soft);padding:10px 4px;font-weight:700;display:grid;grid-template-columns:34px 1fr;align-items:start}
 #list small,#moves small{display:block;font-weight:500;font-size:14px;color:var(--mute)}#list button[aria-pressed=true],#moves button[aria-pressed=true]{color:inherit}#list button[aria-pressed=false]{text-decoration:line-through;opacity:.5}
@@ -52,13 +53,16 @@ ol{list-style:none;padding:0;margin:0}#list li button,#moves li button{width:100
 <section id="train">
 <p id="msg" role="status" hidden></p>
 <button class="go" id="start">Training starten</button>
-<h2>Prüfung zum</h2><div class="row" id="grades"></div>
-<h2>Was soll angesagt werden?</h2><div class="row" id="parts"></div>
+<h2>Eigene Programme</h2><div class="row" id="progs"></div>
+<div id="edit" hidden><label for="pname">Name</label><input id="pname" maxlength="60" autocomplete="off"><label for="ptext">Übungen, eine pro Zeile</label><textarea id="ptext" rows="11" spellcheck="false"></textarea>
+<p class="mute">Kürzel werden ausgesprochen: ZK, KK, KB, SD, NA, dazu vor, zurück oder seitlich und 5x. Ein / heißt „dann“, Hinweise kommen in Klammern. „Kata Heian Sandan“ sagt die ganze Kata an, „Heian Sandan Schritt für Schritt“ jede Technik einzeln.</p>
+<div class="row" style="margin-top:10px"><button id="pok">Fertig</button><button id="pdel">Programm löschen</button></div></div>
+<div class="row" id="pbar" style="margin-top:8px"><button id="pedit">Programm bearbeiten</button></div><p class="mute" id="saved" role="status"></p>
+<h2>Prüfungsprogramm zum</h2><div class="row" id="grades"></div>
+<div id="exam"><h2>Was soll angesagt werden?</h2><div class="row" id="parts"></div><div class="row" style="margin-top:8px"><button id="pcopy">Als eigenes Programm kopieren</button></div></div>
 <h2>Wann geht es weiter?</h2><div class="opt" id="modes"></div>
 <p class="mute" id="mhint" style="margin-top:10px"></p>
 <div id="sliders"></div>
-<h2>Eigene Übungen</h2><p class="mute" style="margin-bottom:8px">Eine Übung pro Zeile, zum Beispiel aus deinem Trainingsbuch.</p>
-<textarea id="own" aria-label="Eigene Übungen" placeholder="20 Liegestütze&#10;Mae-Geri am Sandsack, 10 pro Seite"></textarea><p class="mute" id="saved"></p>
 <h2 id="lh"></h2><div class="row" style="margin-bottom:6px"><button id="mix" aria-pressed="false">Gemischte Reihenfolge</button></div><p class="mute">Antippen lässt eine Übung aus.</p><ol id="list"></ol>
 <p class="mute" style="margin-top:22px">Programm nach der Shotokan-Prüfungsordnung im DKV, gekürzt (Fassung 2023, redaktionell geändert im März 2024). Was dein Dojo verlangt, sagt dir dein Trainer.</p>
 </section>
@@ -123,15 +127,26 @@ kumite:[['Kaeshi-Kumite jodan','Zuki jodan, Abwehr Age-Uke, Konter Gyaku-Zuki'],
 kumite:[['Kaeshi-Kumite Fauststöße','Zuki jodan gegen Age-Uke, Zuki chudan gegen Soto-Ude-Uke, Konter frei'],['Kaeshi-Kumite Mae-Geri','Abwehr Gedan-Barai, Konter frei'],['Kaeshi-Kumite Mawashi-Geri','Abwehr Te-Nagashi-Uke, Konter frei']]},
 3:{b:'#7b4a26',g:'Braun',kata:'Tekki Shodan',kihon:[['ZK','v','Oi-Zuki, zurück mit Gedan-Barai, vor mit Oi-Zuki',w],['ZK','v','Gyaku-Zuki und Kizami-Zuki im Stand, dann mit Schritt Gyaku-Zuki',f],['KK','r','Age-Uke, Mae-Geri mit dem vorderen Bein, dann im Zenkutsu-Dachi Gyaku-Zuki',w],['ZK','r','Uchi-Ude-Uke, Gyaku-Zuki, Kizami-Zuki',f],['ZK','v','Mawashi-Geri mit dem vorderen Bein, Ushiro-Geri',w],['KB','s','2 Mal Yoko-Geri-Keage, nach der Wendung 2 Mal Kekomi zurück',''],['ZK','v','Ura-Mawashi-Geri oder Ashi-Barai, dann Gyaku-Zuki',w]],
 kumite:['Kizami-Zuki jodan','Gyaku-Zuki chudan','Mae-Geri chudan','Mawashi-Geri','Ushiro-Geri chudan'].map(x=>['Jiyu-Ippon-Kumite, '+x,'2 Mal pro Seite, Abwehr und Konter frei'])}};
-const PARTS={kihon:'Kihon',kata:'Ganze Kata',step:'Kata Schritt für Schritt',kumite:'Kumite mit Partner',own:'Eigene Übungen'};
+const PARTS={kihon:'Kihon',kata:'Ganze Kata',step:'Kata Schritt für Schritt',kumite:'Kumite mit Partner'};
 const MODES={cam:['Kamera','Handy hinstellen. Stehst du still, geht es weiter.'],kiai:['Kiai','Ein lauter Kiai schaltet weiter.'],body:['Handy am Körper','Bewegungssensor, zum Beispiel im Armband.'],time:['Feste Zeit','Nach Ablauf kommt die nächste Übung.']};
 const HINT={cam:'Stell das Handy so auf, dass du ganz im Bild bist und sich sonst nichts bewegt. Das Bild wird nur auf dem Gerät ausgewertet und nicht gespeichert.',kiai:'Laute Musik oder andere im Raum können versehentlich weiterschalten. Der Ton wird nicht gespeichert.',body:'Das Handy muss fest sitzen, sonst wackelt es nach. Der Bildschirm muss an bleiben.',time:'Funktioniert überall, auch in der Claude-App.'};
 
 /* Einstellungen */
-const S={g:6,parts:['kihon','kata'],mode:'cam',hold:2.5,secs:30,sens:1,prep:8,mix:false,tab:'train',own:'',kn:'Heian Sandan'};
-try{const o=JSON.parse(localStorage.getItem('karate-ansage')||'{}');for(const k in S)if(typeof o[k]===typeof S[k])S[k]=o[k];S.parts=(Array.isArray(S.parts)?S.parts:['kihon']).filter(p=>PARTS[p]);if(!G[S.g])S.g=6;if(!K[S.kn])S.kn='Heian Sandan';if(!MODES[S.mode])S.mode='cam'}catch(e){}
+const S={g:6,parts:['kihon','kata'],mode:'cam',hold:2.5,secs:30,sens:1,prep:8,mix:false,tab:'train',own:'',kn:'Heian Sandan',prog:'gruen',progs:[{id:'gruen',name:'6. Kyu, grüner Gürtel',text:`ZK vor 5x Sanbon-Zuki
+KK zurück 5x Shuto-Uke / ZK Gyaku-Tate-Nukite
+ZK vor 5x Yoko-Uraken Jodan (Arm bleibt stehen) / Gyaku-Zuki
+ZK zurück 5x Age-Uke / Gyaku-Zuki
+ZK vor 5x Mae-Geri / Gyaku-Zuki (Zuki stehen lassen)
+ZK zurück 5x Uchi-Ude-Uke / Gyaku-Zuki
+ZK vor 5x Mawashi-Geri Chudan (Arme Chudan-Kamae) (Wendung)
+KB seitlich 3x Yoko-Geri Kekomi Chudan rechts, Beistellschritt (Wendung)
+KB seitlich 3x Yoko-Geri Kekomi Chudan links, Beistellschritt
+Kata Heian Sandan`}]};
+const okProgs=a=>(Array.isArray(a)?a:[]).filter(p=>p&&p.id&&typeof p.text==='string').map(p=>({id:String(p.id),name:String(p.name||'Ohne Namen'),text:p.text}));
+const oldOwn=()=>{if(S.own.trim()){if(!S.progs.some(p=>p.id==='alt'))S.progs.push({id:'alt',name:'Eigene Übungen',text:S.own});S.own=''}};
+try{const o=JSON.parse(localStorage.getItem('karate-ansage')||'{}');for(const k in S)if(typeof o[k]===typeof S[k])S[k]=o[k];S.parts=(Array.isArray(S.parts)?S.parts:['kihon']).filter(p=>PARTS[p]);if(!G[S.g])S.g=6;if(!K[S.kn])S.kn='Heian Sandan';if(!MODES[S.mode])S.mode='cam';S.progs=okProgs(S.progs);oldOwn();if(!S.progs.some(p=>p.id===S.prog))S.prog=''}catch(e){}
 const keep=()=>{try{localStorage.setItem('karate-ansage',JSON.stringify(S))}catch(e){}};
-let ki=0,off=new Set(),run=null,dbdoc=null,tts=null,perms=null,blocked={};
+let ki=0,off=new Set(),run=null,editing=false,dbdoc=null,tts=null,perms=null,blocked={};
 
 /* Matte */
 {let h='';for(let x=-20;x<20;x++)for(let y=-9;y<5;y++){const red=y>=1||y<-6||x<-5||x>=5;h+=`<rect x="${x*50}" y="${y*50-0}" width="50" height="50" fill="${red?'#d3271f':'var(--mat)'}" stroke="${red?'#e4574f':'var(--line)'}"/>`}$('tiles').innerHTML=h}
@@ -165,12 +180,29 @@ const moveInfo=(kn,i)=>{const m=K[kn][i];return[turnTxt(m,i?K[kn][i-1][0]:0),ST[
 
 /* Übungsliste */
 const steps=kn=>K[kn].map((m,i)=>({id:kn+i,type:'step',kn,i,name:m[5],sub:moveInfo(kn,i)+(m[6]?.k?'. Kiai':''),say:[turnTxt(m,i?K[kn][i-1][0]:0),m[5],m[6]?.k?'Kiai!':''].filter(Boolean).join('. ')}));
-function build(){const g=G[S.g],o=[];for(const p in PARTS){if(!S.parts.includes(p))continue;
+const ABK={ZK:ST.ZK,KK:ST.KK,KB:ST.KB,SD:'Sochin-Dachi',NA:'Neko-Ashi-Dachi',FD:'Fudo-Dachi'};
+const WEG=x=>/^(⇒|→|->|=>|vor)/i.test(x)?'vorwärts':/^(⇔|↔|<->|<=>|seit)/i.test(x)?'seitwärts':'rückwärts';
+const wort=t=>t.replace(/\b(ZK|KK|KB|SD|NA|FD)\b/g,m=>'im '+ABK[m]);
+function line(l,id){
+ l=l.trim().replace(/^\d+[.)]\s*/,'').slice(0,300);if(!l)return[];
+ const kn=Object.keys(K).find(k=>l.toLowerCase().includes(k.toLowerCase()));
+ if(kn&&/schritt/i.test(l))return steps(kn).map(e=>({...e,id:id+e.id}));
+ if(/^kata\b/i.test(l)||kn&&l.toLowerCase()===kn.toLowerCase()){const n=l.replace(/^kata\b[:\s]*/i,'')||'Kata';return[{id,type:'kata',name:n,sub:'Ganze Kata',say:'Kata. '+n}]}
+ const m=l.match(/^(ZK|KK|KB|SD|NA|FD)\b\s*(⇒|⇐|⇔|→|←|↔|<->|<=>|->|<-|=>|<=|vorwärts|vor|zurück|rückwärts|seitlich|seitwärts)?\s*(.*)$/i);
+ const pos=m?ABK[m[1].toUpperCase()]+(m[2]?' '+WEG(m[2]):''):'';let t=m?m[3]:l;
+ const c=t.match(/^(\d+)\s*[x×]\s*(.*)$/i),mal=c?c[1]+' Mal':'';if(c)t=c[2];
+ const hint=x=>/^wendung$/i.test(x.trim())?'mit Wendung':x.trim();
+ const notes=[...t.matchAll(/\(([^)]*)\)/g)].map(q=>hint(q[1]));
+ const name=wort(t.replace(/\s*\([^)]*\)/g,'').replace(/\s+\/\s+/g,', dann ')).trim()||l;
+ const sp=wort(t.replace(/\s*\(([^)]*)\)/g,(_,q)=>', '+hint(q)).replace(/\s+\/\s+/g,'. Dann '));
+ return[{id,type:m?'kihon':'own',name,sub:[pos,[mal,...notes].filter(Boolean).join(', ')].filter(Boolean).join('. '),say:[pos,(mal+' '+sp).trim()].filter(Boolean).join('. ')}]}
+const prog=()=>S.progs.find(p=>p.id===S.prog);
+function build(){const pr=prog();if(pr)return pr.text.split('\n').flatMap((l,i)=>line(l,pr.id+i+l));
+ const g=G[S.g],o=[];for(const p in PARTS){if(!S.parts.includes(p))continue;
  if(p==='kihon')o.push(...g.kihon.map((k,i)=>({id:'k'+S.g+i,type:'kihon',name:k[2],sub:[ST[k[0]]+' '+DIR[k[1]],k[3]].filter(Boolean).join('. '),say:`${ST[k[0]]} ${DIR[k[1]]}. ${k[2]}. ${k[3]}`})));
  if(p==='kata')o.push({id:'ka'+S.g,type:'kata',name:g.kata,sub:'Ganze Kata',say:'Kata. '+g.kata});
  if(p==='step'&&K[g.kata])o.push(...steps(g.kata));
- if(p==='kumite')o.push(...g.kumite.map((k,i)=>({id:'u'+S.g+i,type:'kumite',name:k[0],sub:k[1],say:k[0]+'. '+k[1]})));
- if(p==='own')S.own.split('\n').map(x=>x.trim().slice(0,300)).filter(Boolean).forEach((x,i)=>o.push({id:'o'+x+i,type:'own',name:x,sub:'Eigene Übung',say:x}))}
+ if(p==='kumite')o.push(...g.kumite.map((k,i)=>({id:'u'+S.g+i,type:'kumite',name:k[0],sub:k[1],say:k[0]+'. '+k[1]})));}
  return o}
 
 /* Oberfläche */
@@ -179,8 +211,8 @@ function render(){
  for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.tab===S.tab);
  $('run').hidden=!run;$('train').hidden=!!run||S.tab!=='train';$('kata').hidden=!!run||S.tab!=='kata';$('tabs').hidden=!!run;
  if(run)return;
- $('grades').innerHTML=[8,7,6,5,4,3].map(k=>`<button data-v="${k}" aria-pressed="${k===S.g}">${k}. Kyu <span style="display:inline-block;width:18px;height:8px;border-radius:2px;background:${G[k].b};border:1px solid #fff;vertical-align:middle"></span></button>`).join('');
- chips('parts',PARTS,k=>S.parts.includes(k));
+ $('grades').innerHTML=[8,7,6,5,4,3].map(k=>`<button data-v="${k}" aria-pressed="${!prog()&&k===S.g}">${k}. Kyu <span style="display:inline-block;width:18px;height:8px;border-radius:2px;background:${G[k].b};border:1px solid #fff;vertical-align:middle"></span></button>`).join('');
+ chips('parts',PARTS,k=>S.parts.includes(k));progUi();
  $('modes').innerHTML=Object.entries(MODES).map(([k,[a,b]])=>`<button data-v="${k}" aria-pressed="${k===S.mode}">${a}<small>${blocked[k]?'Hier gesperrt. Öffne die Seite im Browser.':b}</small></button>`).join('');
  $('mhint').textContent=HINT[S.mode];
  const sl=(id,t,min,max,st,u)=>`<label class="sl" for="s-${id}"><span>${t}: <output id="o-${id}">${String(S[id]).replace('.',',')}</output>${u}</span><input type="range" id="s-${id}" min="${min}" max="${max}" step="${st}" value="${S[id]}"></label>`;
@@ -190,11 +222,11 @@ function render(){
  if(S.tab==='kata')kata();else idle();
 }
 function list(){const l=build(),n=l.filter(e=>!off.has(e.id)).length;$('lh').textContent=n===1?'1 Übung im Training':n+' Übungen im Training';$('start').disabled=!n;
- $('list').innerHTML=l.map((e,i)=>`<li><button data-id="${esc(e.id)}" aria-pressed="${!off.has(e.id)}"><span>${i+1}</span><span>${esc(e.name)}<small>${esc(e.sub)}</small></span></button></li>`).join('')||'<li class="mute">Noch nichts ausgewählt. Wähle oben Kihon oder trage eigene Übungen ein.</li>'}
+ $('list').innerHTML=l.map((e,i)=>`<li><button data-id="${esc(e.id)}" aria-pressed="${!off.has(e.id)}"><span>${i+1}</span><span>${esc(e.name)}<small>${esc(e.sub)}</small></span></button></li>`).join('')||'<li class="mute">Noch nichts ausgewählt. Wähle oben Kihon oder lege ein eigenes Programm an.</li>'}
 function kata(){const a=K[S.kn],m=a[ki];showMove(S.kn,ki);$('kpos').textContent=`${S.kn}, ${ki+1} von ${a.length}`;$('kmove').innerHTML=esc(m[5])+(m[6]?.k?' <span class="kiai">Kiai</span>':'');$('kinfo').textContent=moveInfo(S.kn,ki);$('kprev').disabled=!ki;$('knext').disabled=ki===a.length-1;
  $('moves').innerHTML=a.map((q,i)=>`<li><button data-i="${i}" aria-pressed="${i===ki}"><span>${i+1}</span><span>${esc(q[5])}${q[6]?.k?' <span class="kiai">Kiai</span>':''}<small>${esc(moveInfo(S.kn,i))}</small></span></button></li>`).join('')}
 const pick=(id,fn)=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(b){fn(b.dataset.v??b.dataset.tab??b.dataset.id??+b.dataset.i);keep()}});
-pick('tabs',v=>{S.tab=v;ki=0;render()});pick('grades',v=>{S.g=+v;if(K[G[v].kata])S.kn=G[v].kata;render()});
+pick('tabs',v=>{S.tab=v;ki=0;render()});pick('grades',v=>{S.g=+v;S.prog='';editing=false;if(K[G[v].kata])S.kn=G[v].kata;render()});
 pick('parts',v=>{S.parts=S.parts.includes(v)?S.parts.filter(x=>x!==v):[...S.parts,v];render();if(v==='step'&&S.g===3&&S.parts.includes(v))msg('Tekki Shodan gibt es noch nicht Schritt für Schritt. Nimm dafür „Ganze Kata“.')});
 pick('modes',v=>{S.mode=v;render()});pick('list',v=>{off.has(v)?off.delete(v):off.add(v);list()});pick('katas',v=>{S.kn=v;ki=0;render()});
 pick('moves',v=>{ki=v;kata()});$('kprev').onclick=()=>{ki--;kata()};$('knext').onclick=()=>{ki++;kata()};
@@ -202,15 +234,27 @@ $('mix').onclick=()=>{S.mix=!S.mix;$('mix').setAttribute('aria-pressed',S.mix);k
 $('sliders').addEventListener('input',e=>{const k=e.target.id.slice(2);S[k]=+e.target.value;$('o-'+k).textContent=String(S[k]).replace('.',',');keep()});
 const msg=t=>{$('msg').hidden=!t;$('msg').textContent=t||'';if(t&&!run)$('msg').scrollIntoView({block:'nearest'})};
 
-/* Eigene Übungen speichern */
-$('own').value=S.own;let sv=0,busy=false,dirty=false,touched=false;
-$('own').addEventListener('input',()=>{touched=true;S.own=$('own').value;if(S.own.trim()&&!S.parts.includes('own')){S.parts.push('own');chips('parts',PARTS,k=>S.parts.includes(k))}keep();list();dirty=true;clearTimeout(sv);sv=setTimeout(push,900)});
-async function push(){if(!dbdoc||busy||!dirty)return;busy=true;dirty=false;let ok=true;try{await dbdoc.set({own:S.own});$('saved').textContent='Gespeichert.'}catch(e){ok=false;dirty=true;$('saved').textContent='Nur auf diesem Gerät gespeichert.'}busy=false;if(ok&&dirty)push()}
+/* Eigene Programme */
+let sv=0,busy=false,dirty=false,touched=false;
+function progUi(){const pr=prog();if(!pr)editing=false;
+ $('progs').innerHTML=S.progs.map(p=>`<button data-v="${esc(p.id)}" aria-pressed="${p===pr}">${esc(p.name)}</button>`).join('')+'<button data-v="+">Neues Programm</button>';
+ $('edit').hidden=!editing;$('pbar').hidden=!pr||editing;$('exam').hidden=!!pr;$('pdel').textContent='Programm löschen';
+ if(pr&&editing){$('pname').value=pr.name;$('ptext').value=pr.text}}
+function store(){touched=dirty=true;keep();clearTimeout(sv);sv=setTimeout(push,900)}
+function add(name,text){const id='p'+Date.now().toString(36);S.progs.push({id,name,text});S.prog=id;editing=true;store();render();$('pname').focus();$('pname').select()}
+pick('progs',v=>{if(v==='+')return add('Neues Programm','');S.prog=v;editing=false;$('saved').textContent='';render()});
+$('pedit').onclick=()=>{editing=true;render()};$('pok').onclick=()=>{editing=false;render();$('lh').scrollIntoView({block:'start'})};
+$('pdel').onclick=()=>{if($('pdel').textContent!=='Wirklich löschen?'){$('pdel').textContent='Wirklich löschen?';return}S.progs=S.progs.filter(p=>p.id!==S.prog);S.prog='';editing=false;store();render()};
+$('pname').addEventListener('input',()=>{const p=prog();if(!p)return;p.name=$('pname').value.trim()||'Ohne Namen';$('progs').querySelector('[aria-pressed=true]').textContent=p.name;store()});
+$('ptext').addEventListener('input',()=>{const p=prog();if(!p)return;p.text=$('ptext').value;store();list()});
+$('pcopy').onclick=()=>{const g=G[S.g],o=[];if(S.parts.includes('kihon'))for(const k of g.kihon){const m=k[3].match(/^(\d+) Mal,? ?(.*)$/);o.push(`${k[0]} ${{v:'vor',r:'zurück',s:'seitlich'}[k[1]]} ${m?m[1]+'x ':''}${k[2]}${m&&m[2]?` (${m[2]})`:''}`)}
+ if(S.parts.includes('kata'))o.push('Kata '+g.kata);if(S.parts.includes('step')&&K[g.kata])o.push(g.kata+' Schritt für Schritt');if(S.parts.includes('kumite'))for(const k of g.kumite)o.push(k[0]+': '+k[1]);add(S.g+'. Kyu, meine Fassung',o.join('\n'))};
+async function push(){if(!dbdoc||busy||!dirty)return;busy=true;dirty=false;let ok=true;try{await dbdoc.set({progs:S.progs});$('saved').textContent='Gespeichert.'}catch(e){ok=false;dirty=true;$('saved').textContent='Nur auf diesem Gerät gespeichert.'}busy=false;if(ok&&dirty)push()}
 (async()=>{const c=window.claude;if(!c?.use)return;
  c.use('tts').then(t=>tts=t).catch(()=>{});
  c.use('permissions').then(async p=>{perms=p;if(!p)return;for(const[m,n]of[['cam','camera'],['kiai','microphone'],['body','motion']])try{if(await p.state(n)==='unavailable')blocked[m]=1}catch(e){}if(Object.keys(blocked).length&&!run){if(blocked[S.mode])S.mode='time';render()}}).catch(()=>{});
  try{const[db,u]=await Promise.all([c.use('db'),c.use('user')]);const id=u&&await u.id();if(!db||!id)return;const d=db.doc('data/users/'+id+'/own');const s=await d.get();if(s.metadata?.fromCache)return;
-  if(s.exists&&!touched){S.own=String(s.data().own??'');$('own').value=S.own;keep();if(!run)list()}dbdoc=d;if(dirty)push()}catch(e){}})();
+  if(s.exists&&!touched){const v=s.data();if(v.progs)S.progs=okProgs(v.progs);else{S.own=String(v.own??'');oldOwn()}if(!prog())S.prog='';keep();if(!run)render()}dbdoc=d;if(dirty)push()}catch(e){}})();
 
 /* Stimme und Töne */
 let ac,dev=true;const beep=(fr=880,d=.15)=>{try{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=fr;g.gain.setValueAtTime(.25,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}};
