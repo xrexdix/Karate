@@ -37,7 +37,7 @@ h1{white-space:nowrap}@media(max-width:420px){header h1{font-size:20px}}main{max
 </style>
 <main>
 <button id="upd" style="width:100%;margin-bottom:14px" hidden></button>
-<section id="run" hidden><div class="top"><span id="pos"></span><span id="clock"></span></div><p id="name" lang="de"></p><p id="sub"></p><p id="stat" role="status"></p>
+<section id="run" hidden><div class="top"><span id="pos"></span><span id="clock"></span></div><p id="name" lang="de"></p><p id="sub"></p><p id="stat" role="status"></p><p id="mutemsg" class="mute" hidden>Keine Sprachausgabe. Beende das Training und tippe auf „Ton testen“.</p>
 <div class="ctl"><button class="go" id="done">Fertig, nächste Übung</button><button id="pause">Pause</button><button id="again">Nochmal ansagen</button><button id="back">Eine zurück</button><button id="end">Beenden</button></div><p id="next" class="mute"></p></section>
 
 <style>
@@ -54,6 +54,7 @@ ol{list-style:none;padding:0;margin:0}#list li button,#moves li button{width:100
 <section id="train">
 <p id="msg" role="status" hidden></p>
 <button class="go" id="start">Training starten</button>
+<div class="row" style="margin-top:8px"><button id="test">Ton testen</button></div><p class="mute" id="tmsg" role="status" style="margin-top:6px"></p>
 <h2>Eigene Programme</h2><div class="row" id="progs"></div>
 <div id="edit" hidden><label for="pname">Name</label><input id="pname" maxlength="60" autocomplete="off"><label for="ptext">Übungen, eine pro Zeile</label><textarea id="ptext" rows="11" spellcheck="false"></textarea>
 <p class="mute">Kürzel werden ausgesprochen: ZK, KK, KB, SD, NA, dazu vor, zurück oder seitlich und 5x. Ein / heißt „dann“, Hinweise kommen in Klammern. „Kata Heian Sandan“ sagt die ganze Kata an, „Heian Sandan Schritt für Schritt“ jede Technik einzeln.</p>
@@ -77,7 +78,7 @@ ol{list-style:none;padding:0;margin:0}#list li button,#moves li button{width:100
 </main>
 <script>
 {
-const VERSION='1.2';
+const VERSION='1.3';
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const ST={ZK:'Zenkutsu-Dachi',KK:'Kokutsu-Dachi',KB:'Kiba-Dachi',HS:'Heisoku-Dachi',KO:'Kosa-Dachi',RE:'Renoji-Dachi',EIN:'auf einem Bein',SH:'Shizentai'};
 const DIR={v:'vorwärts',r:'rückwärts',s:'seitwärts',o:''};
@@ -259,15 +260,28 @@ async function push(){if(!dbdoc||busy||!dirty)return;busy=true;dirty=false;let o
   if(s.exists&&!touched){const v=s.data();if(v.progs)S.progs=okProgs(v.progs);else{S.own=String(v.own??'');oldOwn()}if(!prog())S.prog='';keep();if(!run)render()}dbdoc=d;if(dirty)push()}catch(e){}})();
 
 /* Stimme und Töne */
-let ac,dev=true;const beep=(fr=880,d=.15)=>{try{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=fr;g.gain.setValueAtTime(.25,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}};
+let ac,fails=0,cur;
+/* iPhone: Ton muss direkt beim Antippen starten; 'playback' spielt auch bei stummgeschaltetem Klingelton */
+function unlock(mode){fails=0;try{if(navigator.audioSession)navigator.audioSession.type=mode==='kiai'?'play-and-record':'playback'}catch(e){}
+ try{ac??=new(window.AudioContext||window.webkitAudioContext)();ac.resume();const b=ac.createBufferSource();b.buffer=ac.createBuffer(1,1,22050);b.connect(ac.destination);b.start()}catch(e){}}
+const beep=(fr=880,d=.15)=>{try{if(ac.state!=='running')ac.resume();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=fr;g.gain.setValueAtTime(.25,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}};
 const limit=(p,ms)=>Promise.race([p,sleep(ms).then(()=>{throw Error('zeit')})]);
-function hush(){try{speechSynthesis.cancel()}catch(e){}try{tts?.stop()}catch(e){}}
+function hush(){try{if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel()}catch(e){}try{tts?.stop()}catch(e){}}
+function speak(t,ms){return new Promise((ok,no)=>{const u=cur=new SpeechSynthesisUtterance(t),v=speechSynthesis.getVoices().find(x=>/^de/i.test(x.lang));if(v)u.voice=v;u.lang=v?v.lang:'de-DE';let on=false;
+ u.onstart=()=>on=true;u.onend=()=>ok(true);u.onerror=e=>/cancel|interrupt/.test(e.error)?ok(true):no(Error(e.error));
+ speechSynthesis.speak(u);try{speechSynthesis.resume()}catch(e){}
+ setTimeout(()=>on||no(Error('stumm')),3500);setTimeout(()=>ok(true),ms)})}
+/* true, wenn gesprochen wurde. Der erste speak()-Aufruf läuft ohne await, damit er zum Antippen zählt */
 async function say(t){
- hush();const ms=2500+t.length*130;
- const v=dev&&window.speechSynthesis?speechSynthesis.getVoices().find(x=>x.lang.startsWith('de')):null;
- if(v)try{await limit(new Promise((ok,no)=>{const u=new SpeechSynthesisUtterance(t);u.voice=v;u.lang=v.lang;let s=0;u.onstart=()=>s=1;u.onend=ok;u.onerror=e=>/cancel|interrupt/.test(e.error)?ok():no(e);speechSynthesis.speak(u);setTimeout(()=>s||no(Error('stumm')),1800)}),ms);return}catch(e){dev=false;try{speechSynthesis.cancel()}catch(_){}}
- if(tts)try{await limit(tts.speak(t,{language:'de'}),ms+4000);return}catch(e){}
- beep(660);await sleep(1200)}
+ const ss=window.speechSynthesis,ms=3000+t.length*130;let was=false;try{was=ss.speaking||ss.pending}catch(e){}
+ hush();if(was)await sleep(120);
+ const own=ss&&window.SpeechSynthesisUtterance&&fails<2&&(ss.getVoices().length||!tts);
+ if(own)try{await speak(t,ms);fails=0;return true}catch(e){fails++;try{ss.cancel()}catch(_){}}
+ if(tts)try{await limit(tts.speak(t,{language:'de'}),ms+4000);return true}catch(e){}
+ beep(660);await sleep(1200);return false}
+const NOTON='Keine Sprachausgabe. Stell die Lautstärke hoch, schalte den Stummmodus aus und prüfe, ob Bluetooth-Kopfhörer verbunden sind. Öffne die Seite am iPhone in Safari.';
+$('test').onclick=async()=>{unlock();const p=say('Der Ton funktioniert. Nächste Übung: Mae-Geri.');$('tmsg').textContent='Spricht …';beep(880,.2);
+ $('tmsg').textContent=await p?'Ansage abgespielt. Nichts gehört? Lautstärke hochstellen, Stummmodus ausschalten und Bluetooth-Kopfhörer prüfen.':NOTON};
 
 /* Erkennung: D.v ab 1 heißt Bewegung oder Kiai, unter 0,5 Ruhe */
 const D={raw:0,v:0,base:0,stop(){}};
@@ -293,16 +307,16 @@ async function openSensor(mode){
 /* Ablauf */
 let lock;
 async function begin(items){
- if(run||!items.length)return;msg('');ac??=new(window.AudioContext||window.webkitAudioContext)();ac.resume();try{speechSynthesis.getVoices()}catch(e){}
+ if(run||!items.length)return;msg('');unlock(S.mode);say('Mach dich bereit.');
  const mode=S.mode,R=run={items,mode,i:0,paused:false,skip:false,t0:Date.now(),done:0};
- render();$('name').textContent='Mach dich bereit';$('sub').textContent='';$('pos').textContent='';$('next').textContent='Zuerst: '+items[0].name;$('stat').textContent='';idle();scrollTo(0,0);
+ render();$('name').textContent='Mach dich bereit';$('sub').textContent='';$('pos').textContent='';$('next').textContent='Zuerst: '+items[0].name;$('stat').textContent='';$('mutemsg').hidden=true;idle();scrollTo(0,0);
  if(mode!=='time')try{await ask({cam:'camera',kiai:'microphone',body:'motion'}[mode]);if(run!==R)return;await openSensor(mode);if(run!==R){D.stop();return}}catch(e){
   if(run!==R)return;D.stop();run=null;S.tab='train';render();msg(`${MODES[mode][0]}: kein Zugriff. In der Claude-App ist das gesperrt. Öffne die Seite im Browser deines Handys und erlaube den Zugriff, oder wähle „Feste Zeit“. Falls du gerade erlaubt hast, tippe noch einmal auf Start.`);return}
  try{lock=await navigator.wakeLock?.request('screen')}catch(e){}
  const base=[];for(let s=S.prep;s>0;s--){$('stat').textContent=`Start in ${s}. ${mode==='cam'||mode==='body'?'Stell dich ruhig hin.':''}`;ring(1-s/S.prep);if(s<=3)beep(520,.1);for(let k=0;k<10;k++){await sleep(100);if(run!==R)return;if(s<=2&&s>0)base.push(D.raw)}if(R.skip)break}
  base.sort((a,b)=>a-b);D.base=base[base.length>>1]||0;if(mode==='cam')D.base=Math.min(D.base,.03);
  while(run===R&&R.i<items.length){const e=items[R.i];R.skip=false;R.jump=0;show(R,e);
-  $('stat').textContent='Ansage';let said=false;const sp=say(e.say).then(()=>said=true,()=>said=true);
+  $('stat').textContent='Ansage';let said=false;say(e.say).then(ok=>{said=true;if(run===R)$('mutemsg').hidden=ok},()=>said=true);
   while(!said&&!R.skip){await sleep(60);if(run!==R)return}
   if(R.skip)hush();else await waitDone(R,e);
   if(run!==R)return;if(R.jump){if(R.jump<0)R.i=Math.max(0,R.i-1);continue}R.done++;
