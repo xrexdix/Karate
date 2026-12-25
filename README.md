@@ -1,6 +1,6 @@
 # Karate-Ansage
 
-Trainings-App für Shotokan-Karate. Sie sagt die nächste Übung an und schaltet weiter, sobald du fertig bist: per Kamera (Stillstand), Kiai, Bewegungssensor am Körper oder nach fester Zeit.
+Trainings-App für Shotokan-Karate. Sie sagt die nächste Übung an und schaltet weiter, sobald du fertig bist: per Kamera (Stillstand), Kiai, Bewegungssensor im Handy am Körper oder nach fester Zeit.
 
 - Prüfungsprogramm vom 8. bis 3. Kyu
 - Heian Shodan bis Heian Godan Schritt für Schritt

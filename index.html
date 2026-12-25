@@ -78,7 +78,7 @@ ol{list-style:none;padding:0;margin:0}#list li button,#moves li button{width:100
 </main>
 <script>
 {
-const VERSION='1.4';
+const VERSION='1.5';
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const ST={ZK:'Zenkutsu-Dachi',KK:'Kokutsu-Dachi',KB:'Kiba-Dachi',HS:'Heisoku-Dachi',KO:'Kosa-Dachi',RE:'Renoji-Dachi',EIN:'auf einem Bein',SH:'Shizentai'};
 const DIR={v:'vorwärts',r:'rückwärts',s:'seitwärts',o:''};
@@ -131,8 +131,8 @@ kumite:[['Kaeshi-Kumite Fauststöße','Zuki jodan gegen Age-Uke, Zuki chudan geg
 3:{b:'#7b4a26',g:'Braun',kata:'Tekki Shodan',kihon:[['ZK','v','Oi-Zuki, zurück mit Gedan-Barai, vor mit Oi-Zuki',w],['ZK','v','Gyaku-Zuki und Kizami-Zuki im Stand, dann mit Schritt Gyaku-Zuki',f],['KK','r','Age-Uke, Mae-Geri mit dem vorderen Bein, dann im Zenkutsu-Dachi Gyaku-Zuki',w],['ZK','r','Uchi-Ude-Uke, Gyaku-Zuki, Kizami-Zuki',f],['ZK','v','Mawashi-Geri mit dem vorderen Bein, Ushiro-Geri',w],['KB','s','2 Mal Yoko-Geri-Keage, nach der Wendung 2 Mal Kekomi zurück',''],['ZK','v','Ura-Mawashi-Geri oder Ashi-Barai, dann Gyaku-Zuki',w]],
 kumite:['Kizami-Zuki jodan','Gyaku-Zuki chudan','Mae-Geri chudan','Mawashi-Geri','Ushiro-Geri chudan'].map(x=>['Jiyu-Ippon-Kumite, '+x,'2 Mal pro Seite, Abwehr und Konter frei'])}};
 const PARTS={kihon:'Kihon',kata:'Ganze Kata',step:'Kata Schritt für Schritt',kumite:'Kumite mit Partner'};
-const MODES={cam:['Kamera','Handy hinstellen. Stehst du still, geht es weiter.'],kiai:['Kiai','Ein lauter Kiai schaltet weiter.'],body:['Handy am Körper','Bewegungssensor, zum Beispiel im Armband.'],time:['Feste Zeit','Nach Ablauf kommt die nächste Übung.']};
-const HINT={cam:'Stell das Handy so auf, dass du ganz im Bild bist und sich sonst nichts bewegt. Das Bild wird nur auf dem Gerät ausgewertet und nicht gespeichert.',kiai:'Laute Musik oder andere im Raum können versehentlich weiterschalten. Der Ton wird nicht gespeichert.',body:'Das Handy muss fest sitzen, sonst wackelt es nach. Der Bildschirm muss an bleiben.',time:'Funktioniert überall, auch in der Claude-App.'};
+const MODES={cam:['Kamera','Handy hinstellen. Stehst du still, geht es weiter.'],kiai:['Kiai','Ein lauter Kiai schaltet weiter.'],body:['Handy am Körper','Nutzt den Sensor im Handy, nicht in der Uhr.'],time:['Feste Zeit','Nach Ablauf kommt die nächste Übung.']};
+const HINT={cam:'Stell das Handy so auf, dass du ganz im Bild bist und sich sonst nichts bewegt. Das Bild wird nur auf dem Gerät ausgewertet und nicht gespeichert.',kiai:'Laute Musik oder andere im Raum können versehentlich weiterschalten. Der Ton wird nicht gespeichert.',body:'Zum Beispiel im Armband am Oberarm. Das Handy muss fest sitzen, sonst wackelt es nach. Der Bildschirm muss an bleiben.',time:'Funktioniert überall, auch in der Claude-App.'};
 
 /* Einstellungen */
 const S={g:6,parts:['kihon','kata'],mode:'cam',hold:2.5,secs:30,sens:1,prep:8,mix:false,tab:'train',own:'',kn:'Heian Sandan',prog:'gruen',progs:[{id:'gruen',name:'6. Kyu, grüner Gürtel',text:`ZK vor 5x Sanbon-Zuki
