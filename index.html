@@ -65,6 +65,8 @@ ol{list-style:none;padding:0;margin:0}#list li button,#moves li button{width:100
 <h2>Wann geht es weiter?</h2><div class="opt" id="modes"></div>
 <p class="mute" id="mhint" style="margin-top:10px"></p>
 <div id="sliders"></div>
+<h2>Aussprache der Technik-Namen</h2><div class="row" id="voices"><button data-v="ja">Japanische Stimme</button><button data-v="de">Deutsche Stimme</button><button id="hear">Anhören</button></div><p class="mute" id="vmsg" role="status" style="margin-top:8px"></p>
+<details><summary style="padding:12px 0;font-weight:700;cursor:pointer">Einzelne Wörter anpassen</summary><label for="pron" class="mute" style="display:block;margin-bottom:6px">Ein Wort pro Zeile, dahinter so geschrieben, wie es klingen soll. Das liest dann die deutsche Stimme.</label><textarea id="pron" spellcheck="false" placeholder="Mae-Geri = Ma-e Geri"></textarea></details>
 <h2 id="lh"></h2><div class="row" style="margin-bottom:6px"><button id="mix" aria-pressed="false">Gemischte Reihenfolge</button></div><p class="mute">Antippen lässt eine Übung aus.</p><ol id="list"></ol>
 <p class="mute" style="margin-top:22px">Programm nach der Shotokan-Prüfungsordnung im DKV, gekürzt (Fassung 2023, redaktionell geändert im März 2024). Was dein Dojo verlangt, sagt dir dein Trainer.</p>
 </section>
@@ -78,7 +80,7 @@ ol{list-style:none;padding:0;margin:0}#list li button,#moves li button{width:100
 </main>
 <script>
 {
-const VERSION='1.5';
+const VERSION='1.6';
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const ST={ZK:'Zenkutsu-Dachi',KK:'Kokutsu-Dachi',KB:'Kiba-Dachi',HS:'Heisoku-Dachi',KO:'Kosa-Dachi',RE:'Renoji-Dachi',EIN:'auf einem Bein',SH:'Shizentai'};
 const DIR={v:'vorwärts',r:'rückwärts',s:'seitwärts',o:''};
@@ -135,7 +137,7 @@ const MODES={cam:['Kamera','Handy hinstellen. Stehst du still, geht es weiter.']
 const HINT={cam:'Stell das Handy so auf, dass du ganz im Bild bist und sich sonst nichts bewegt. Das Bild wird nur auf dem Gerät ausgewertet und nicht gespeichert.',kiai:'Laute Musik oder andere im Raum können versehentlich weiterschalten. Der Ton wird nicht gespeichert.',body:'Zum Beispiel im Armband am Oberarm. Das Handy muss fest sitzen, sonst wackelt es nach. Der Bildschirm muss an bleiben.',time:'Funktioniert überall, auch in der Claude-App.'};
 
 /* Einstellungen */
-const S={g:6,parts:['kihon','kata'],mode:'cam',hold:2.5,secs:30,sens:1,prep:8,mix:false,tab:'train',own:'',kn:'Heian Sandan',prog:'gruen',progs:[{id:'gruen',name:'6. Kyu, grüner Gürtel',text:`ZK vor 5x Sanbon-Zuki
+const S={g:6,parts:['kihon','kata'],mode:'cam',hold:2.5,secs:30,sens:1,prep:8,mix:false,tab:'train',own:'',jp:'ja',pron:'',kn:'Heian Sandan',prog:'gruen',progs:[{id:'gruen',name:'6. Kyu, grüner Gürtel',text:`ZK vor 5x Sanbon-Zuki
 KK zurück 5x Shuto-Uke / ZK Gyaku-Tate-Nukite
 ZK vor 5x Yoko-Uraken Jodan (Arm bleibt stehen) / Gyaku-Zuki
 ZK zurück 5x Age-Uke / Gyaku-Zuki
@@ -268,19 +270,41 @@ function unlock(mode){fails=0;try{if(navigator.audioSession)navigator.audioSessi
 const beep=(fr=880,d=.15)=>{try{if(ac.state!=='running')ac.resume();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=fr;g.gain.setValueAtTime(.25,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}};
 const limit=(p,ms)=>Promise.race([p,sleep(ms).then(()=>{throw Error('zeit')})]);
 function hush(){try{if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel()}catch(e){}try{tts?.stop()}catch(e){}}
-function speak(t,ms){return new Promise((ok,no)=>{const u=cur=new SpeechSynthesisUtterance(t),v=speechSynthesis.getVoices().find(x=>/^de/i.test(x.lang));if(v)u.voice=v;u.lang=v?v.lang.replace('_','-'):'de-DE';let on=false;
- u.onstart=()=>on=true;u.onend=()=>ok(true);u.onerror=e=>/cancel|interrupt/.test(e.error)?ok(true):no(Error(e.error));
- speechSynthesis.speak(u);try{speechSynthesis.resume()}catch(e){}
+/* Japanische Begriffe: Wort, Kana für die japanische Stimme, Lautschrift für die deutsche */
+const JA=Object.fromEntries(`zenkutsu ゼンクツ Senkutsu|dachi ダチ Datschi|kokutsu コクツ Kokutsu|kiba キバ Kiba|heisoku ヘイソク Hehsoku|kosa コウサ Kohsa|renoji レノジ Renodschi|shizentai シゼンタイ Schisentai|sochin ソーチン Sohtschin|neko ネコ Neko|ashi アシ Aschi|fudo フドウ Fudoh|oi オイ Oh-i|zuki ヅキ Dsuki|tsuki ツキ Tsuki|gyaku ギャク Gjaku|age アゲ Ahgeh|uke ウケ Ukeh|soto ソト Soto|ude ウデ Udeh|gedan ゲダン Gehdann|barai バライ Barai|shuto シュトウ Schutoh|mae マエ Ma-eh|geri ゲリ Gerri|keage ケアゲ Keh-ahgeh|chudan チュウダン Tschuhdann|jodan ジョウダン Dschohdann|mawashi マワシ Mawaschi|kekomi ケコミ Kekomi|yoko ヨコ Joko|uraken ウラケン Urakenn|sanbon サンボン Sambonn|tate タテ Tateh|nukite ヌキテ Nukiteh|uchi ウチ Utschi|kizami キザミ Kisami|empi エンピ Empi|enpi エンピ Empi|morote モロテ Moroteh|ushiro ウシロ Uschiro|haito ハイトウ Haitoh|ura ウラ Ura|kumite クミテ Kumiteh|kamae カマエ Kama-eh|gamae ガマエ Gama-eh|gohon ゴホン Gohonn|kihon キホン Kihonn|ippon イッポン Ipponn|jiyu ジユウ Dschiju|kaeshi カエシ Ka-eschi|nagashi ナガシ Nagaschi|te テ Teh|tettsui テッツイ Tettsui|hidari ヒダリ Hidari|migi ミギ Migi|haiwan ハイワン Haiwann|osae オサエ Osa-eh|fumikomi フミコミ Fumikomi|kaishu カイシュ Kaischu|juji ジュウジ Dschuhdschi|kakiwake カキワケ Kakiwakeh|hiza ヒザ Hisa|mizu ミズ Misu|nagare ナガレ Nagareh|haishu ハイシュ Haischu|mikazuki ミカヅキ Mikasuki|koho コウホウ Kohoh|manji マンジ Mandschi|kata カタ Kata|heian ヘイアン Heh-ann|shodan ショダン Schodann|nidan ニダン Nidann|sandan サンダン Sandann|yondan ヨンダン Jondann|godan ゴダン Godann|tekki テッキ Tekki|kiai キアイ Ki-ai|yame ヤメ Jameh|taikyoku タイキョク Taikjoku|bassai バッサイ Bassai|dai ダイ Dai|sho ショウ Schoh|kanku カンクウ Kankuh|jion ジオン Dschionn|hangetsu ハンゲツ Hangetsu|bunkai ブンカイ Bunkai|shihon シホン Schihonn|yori ヨリ Jori|suri スリ Suri|tobi トビ Tobi|nami ナミ Nami|hanmi ハンミ Hanmi|hiji ヒジ Hidschi|teisho テイショウ Tehschoh|awase アワセ Awaseh|yama ヤマ Jama|otoshi オトシ Otoschi|sukui スクイ Sukui|kagi カギ Kagi|ren レン Renn|nihon ニホン Nihonn|yoi ヨウイ Joh-i|mokuso モクソウ Moksoh|sensei センセイ Senseh|rei レイ Reh|hajime ハジメ Hadschimeh`.split('|').map(x=>{const[a,b,c]=x.split(' ');return[a,[b,c]]}));
+const stimme=l=>{const v=speechSynthesis.getVoices().filter(x=>new RegExp('^'+l,'i').test(x.lang)&&!/eddy|flo\b|grandma|grandpa|oma\b|opa\b|reed|rocko|sandy|shelley/i.test(x.name||''));
+ return v.find(x=>/premium|enhanced|erweitert/i.test(x.name||''))||v.find(x=>/anna|kyoko|google/i.test(x.name||''))||v[0]||speechSynthesis.getVoices().find(x=>new RegExp('^'+l,'i').test(x.lang))};
+/* zerlegt den Text in deutsche und japanische Stücke */
+function teile(t,ja){const o=[];let q=null,sep='';
+ const put=(l,x)=>{const e=o[o.length-1];if(e&&e.l===l)e.t+=x;else o.push({l,t:x})};
+ for(const w of t.match(/[A-Za-zÄÖÜäöüß]+|[^A-Za-zÄÖÜäöüß]+/g)||[]){const j=JA[w.toLowerCase()];
+  if(!ja){put('de',j?j[1]:w);continue}
+  if(j){if(q)q.t+=sep.replace(/-/g,'').replace(/[.!]\s*/g,'。').replace(/,\s*/g,'、')+j[0];else{if(sep)put('de',sep);q={l:'ja',t:j[0]};o.push(q)}sep=''}
+  else if(q&&!sep&&/^[-\s,.!]+$/.test(w))sep=w;else{put('de',sep+w);q=null;sep=''}}
+ return o.map(e=>({l:e.l,t:e.t.replace(/^[\s.,!-]+/,'').trim()})).filter(e=>/[\p{L}\d]/u.test(e.t))}
+const eigene=()=>S.pron.split('\n').map(l=>l.split('=').map(x=>x.trim())).filter(x=>x[0]&&x[1]).sort((a,b)=>b[0].length-a[0].length);
+function stuecke(t){const ja=S.jp==='ja'&&!!stimme('ja'),m=eigene();if(!m.length)return teile(t,ja);
+ const re=new RegExp('(?<![\\p{L}])('+m.map(x=>x[0].replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')(?![\\p{L}])','giu');
+ return t.split(re).flatMap((x,i)=>i%2?[{l:'de',t:m.find(e=>e[0].toLowerCase()===x.toLowerCase())[1]}]:teile(x,ja))}
+function speak(t,ms){return new Promise((ok,no)=>{let on=false;const l=stuecke(t);if(!l.length)return ok(true);
+ cur=l.map((e,i)=>{const u=new SpeechSynthesisUtterance(e.t),v=stimme(e.l);if(v)u.voice=v;u.lang=v?v.lang.replace('_','-'):e.l==='ja'?'ja-JP':'de-DE';u.rate=e.l==='ja'?.9:1;
+  u.onstart=()=>on=true;u.onend=()=>{if(i===l.length-1)ok(true)};u.onerror=e=>{if(/cancel|interrupt/.test(e.error))ok(true);else if(i===l.length-1&&on)ok(true);else if(!on&&i===l.length-1)no(Error(e.error))};return u});
+ for(const u of cur)speechSynthesis.speak(u);try{speechSynthesis.resume()}catch(e){}
  setTimeout(()=>on||no(Error('stumm')),AND?6000:3500);setTimeout(()=>ok(true),ms)})}
 /* true, wenn gesprochen wurde. Der erste speak()-Aufruf läuft ohne await, damit er zum Antippen zählt */
 async function say(t){
- const ss=window.speechSynthesis,ms=3000+t.length*130;let was=false;try{was=ss.speaking||ss.pending}catch(e){}
+ const ss=window.speechSynthesis,ms=5000+t.length*170;let was=false;try{was=ss.speaking||ss.pending}catch(e){}
  hush();if(was)await sleep(120);
  const own=ss&&window.SpeechSynthesisUtterance&&fails<2&&(ss.getVoices().length||!tts);
  if(own)try{await speak(t,ms);fails=0;return true}catch(e){fails++;try{ss.cancel()}catch(_){}}
  if(tts)try{await limit(tts.speak(t,{language:'de'}),ms+4000);return true}catch(e){}
  beep(660);await sleep(1200);return false}
 const HILFE=IOS?'Lautstärke hochstellen, während die App spricht, Stummmodus ausschalten und Bluetooth prüfen.':AND?'Medienlautstärke hochstellen (nicht den Klingelton) und Bluetooth prüfen.':'Lautstärke und Kopfhörer prüfen.';
+function vUi(){let v=null;try{v=stimme('ja')}catch(e){}for(const b of $('voices').querySelectorAll('[data-v]'))b.setAttribute('aria-pressed',b.dataset.v===S.jp);
+ $('vmsg').textContent=S.jp==='de'?'Die deutsche Stimme liest die Begriffe in Lautschrift.':v?'Technik-Namen spricht die japanische Stimme, den Rest die deutsche.':'Auf diesem Handy ist keine japanische Stimme zu finden. Bis du sie in den Einstellungen lädst, liest die deutsche Stimme die Begriffe in Lautschrift.'}
+try{speechSynthesis.addEventListener('voiceschanged',()=>vUi())}catch(e){}
+$('voices').addEventListener('click',e=>{const v=e.target.dataset?.v;if(v){S.jp=v;keep();vUi()}if(v||e.target.id==='hear'){unlock();const m=eigene();say(!v&&m.length?m.map(x=>x[0]).join('. '):'Zenkutsu-Dachi vorwärts. 5 Mal Mae-Geri. Dann Gyaku-Zuki chudan.')}});
+$('pron').value=S.pron;$('pron').addEventListener('input',()=>{S.pron=$('pron').value;keep()});vUi();
 const NOTON='Keine Sprachausgabe. '+(IOS?'Öffne die Seite in Safari. ':AND?'Öffne die Seite in Chrome. Fehlt die Stimme, installiere in den Android-Einstellungen unter „Sprachausgabe“ (Text-in-Sprache) die deutsche Stimme. ':'')+HILFE;
 $('test').onclick=async()=>{unlock();const p=say('Der Ton funktioniert. Nächste Übung: Mae-Geri.');$('tmsg').textContent='Spricht …';beep(880,.2);
  $('tmsg').textContent=await p?'Ansage abgespielt. Nichts gehört? '+HILFE:NOTON};
