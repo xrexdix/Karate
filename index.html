@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<title>Karate-Ansage</title>
+<meta name="claude:search" content="Trainings-App für Shotokan-Karate auf Deutsch. Sie sagt die nächste Übung laut an und schaltet weiter, sobald man still steht, einen Kiai ruft oder die Zeit um ist. Enthält Prüfungsprogramme vom 8. bis 3. Kyu, die Kata Heian Shodan bis Godan Schritt für Schritt auf einer blau-roten Matte und eine Liste für eigene Übungen. Auch: Karate-Trainer, Kihon-Ansage, Kata-Coach.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a1230);--ink:light-dark(#0d1530,#f1f4ff);--soft:light-dark(#e9eefc,#17224d);--mute:light-dark(#4b5678,#b3bde0);--mat:light-dark(#1747c9,#1238a0);--line:light-dark(#3562dc,#2149b5);--red:#d3271f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+h1,h2,p{margin:0}h1{font-size:24px;font-weight:900;line-height:1.1}h2{font-size:19px;font-weight:900;margin:26px 0 10px}
+button,input,textarea{font:inherit;color:inherit}button{min-height:46px;border:0;border-radius:8px;background:var(--soft);padding:8px 16px;font-weight:700;cursor:pointer}
+button[aria-pressed=true]{background:var(--mat);color:#fff}button:disabled{opacity:.45}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.go{background:var(--red);color:#fff;font-size:20px;font-weight:900;min-height:60px;width:100%}
+.row{display:flex;flex-wrap:wrap;gap:8px}.mute{color:var(--mute);font-size:15px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--mat);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px max(16px,5vw)}
+header button{background:transparent;color:#fff;padding:8px 12px}header button[aria-pressed=true]{background:#fff;color:#1238a0}
+#stage{position:relative;background:var(--mat);overflow:hidden}
+#stage svg{display:block;width:100%;height:clamp(230px,40vh,400px);overflow:visible}
+#fig{transition:transform .5s ease-out}#stage text{fill:#fff;font-size:12px;font-weight:700;text-anchor:middle}
+#cam{position:absolute;right:12px;bottom:12px;width:92px;height:69px;object-fit:cover;border:2px solid #fff;border-radius:6px;transform:scaleX(-1)}
+h1{white-space:nowrap}@media(max-width:420px){header h1{font-size:20px}}main{max-width:760px;margin:auto;padding:18px max(16px,3vw) 60px}
+</style>
+<header><h1>Karate-Ansage</h1><nav class="row" id="tabs" style="flex:none;flex-wrap:nowrap;gap:4px"><button data-tab="train" aria-pressed="true">Training</button><button data-tab="kata" aria-pressed="false">Kata</button></nav></header>
+<div id="stage"><svg viewBox="-190 -250 380 300" role="img" aria-label="Matte von oben mit deiner Position"><g id="tiles"></g><path id="path" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round"/><g id="dirs"><text x="0" y="-236">vorne</text><text x="-160" y="4">links</text><text x="160" y="4">rechts</text></g><g id="fig"></g></svg><video id="cam" muted playsinline hidden></video></div>
+
+<style>
+#name{font-size:clamp(28px,7.5vw,44px);font-weight:900;line-height:1.1;overflow-wrap:break-word;hyphens:auto}
+#run .top{display:flex;justify-content:space-between;gap:12px;font-weight:700}#stat{font-weight:700;margin:12px 0;min-height:24px}
+.ctl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}.ctl .go{grid-column:1/-1}
+#next{margin-top:18px;padding-top:12px;border-top:2px solid var(--soft)}
+</style>
+<main>
+<section id="run" hidden><div class="top"><span id="pos"></span><span id="clock"></span></div><p id="name" lang="de"></p><p id="sub"></p><p id="stat" role="status"></p>
+<div class="ctl"><button class="go" id="done">Fertig, nächste Übung</button><button id="pause">Pause</button><button id="again">Nochmal ansagen</button><button id="back">Eine zurück</button><button id="end">Beenden</button></div><p id="next" class="mute"></p></section>
+
+<style>
+.opt{display:grid;gap:8px}.opt button{text-align:left;display:grid;padding:10px 14px}.opt small{font-weight:500;font-size:14px;line-height:1.35}
+@media(min-width:620px){.opt{grid-template-columns:1fr 1fr}}
+label.sl{display:grid;gap:2px;margin-top:14px;font-weight:700}input[type=range]{width:100%;height:44px;accent-color:var(--red);margin:0}
+textarea{width:100%;min-height:130px;border:2px solid var(--soft);border-radius:8px;background:var(--bg);padding:10px 12px;resize:vertical}
+#msg{background:var(--soft);border-radius:8px;padding:12px 14px;margin-bottom:14px}
+ol{list-style:none;padding:0;margin:0}#list li button,#moves li button{width:100%;text-align:left;border-radius:0;background:none;border-bottom:1px solid var(--soft);padding:10px 4px;font-weight:700;display:grid;grid-template-columns:34px 1fr;align-items:start}
+#list small,#moves small{display:block;font-weight:500;font-size:14px;color:var(--mute)}#list button[aria-pressed=true],#moves button[aria-pressed=true]{color:inherit}#list button[aria-pressed=false]{text-decoration:line-through;opacity:.5}
+#moves button[aria-pressed=true]{background:var(--soft)}#kmove{font-size:26px;font-weight:900;line-height:1.15}.kiai{color:#fff;background:var(--red);border-radius:4px;padding:1px 7px;font-size:14px;font-weight:900}
+</style>
+<section id="train">
+<p id="msg" role="status" hidden></p>
+<button class="go" id="start">Training starten</button>
+<h2>Prüfung zum</h2><div class="row" id="grades"></div>
+<h2>Was soll angesagt werden?</h2><div class="row" id="parts"></div>
+<h2>Wann geht es weiter?</h2><div class="opt" id="modes"></div>
+<p class="mute" id="mhint" style="margin-top:10px"></p>
+<div id="sliders"></div>
+<h2>Eigene Übungen</h2><p class="mute" style="margin-bottom:8px">Eine Übung pro Zeile, zum Beispiel aus deinem Trainingsbuch.</p>
+<textarea id="own" aria-label="Eigene Übungen" placeholder="20 Liegestütze&#10;Mae-Geri am Sandsack, 10 pro Seite"></textarea><p class="mute" id="saved"></p>
+<h2 id="lh"></h2><div class="row" style="margin-bottom:6px"><button id="mix" aria-pressed="false">Gemischte Reihenfolge</button></div><p class="mute">Antippen lässt eine Übung aus.</p><ol id="list"></ol>
+<p class="mute" style="margin-top:22px">Programm nach der Shotokan-Prüfungsordnung im DKV, gekürzt (Fassung 2023, redaktionell geändert im März 2024). Was dein Dojo verlangt, sagt dir dein Trainer.</p>
+</section>
+<section id="kata" hidden>
+<div class="row" id="katas"></div>
+<div style="margin:16px 0 12px"><p class="mute" id="kpos"></p><p id="kmove"></p><p id="kinfo"></p></div>
+<div class="ctl"><button id="kprev">Zurück</button><button id="knext">Weiter</button><button class="go" id="ksay">Schritt für Schritt ansagen</button></div>
+<h2>Ablauf</h2><ol id="moves"></ol>
+<p class="mute" style="margin-top:18px">Wege schematisch. Zählweise und Details können je nach Dojo abweichen.</p>
+</section>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const ST={ZK:'Zenkutsu-Dachi',KK:'Kokutsu-Dachi',KB:'Kiba-Dachi',HS:'Heisoku-Dachi',KO:'Kosa-Dachi',RE:'Renoji-Dachi',EIN:'auf einem Bein',SH:'Shizentai'};
+const DIR={v:'vorwärts',r:'rückwärts',s:'seitwärts',o:''};
+/* [Blickrichtung, x, y, Stellung, vorderes Bein, Technik, Zusatz] */
+const K={
+'Heian Shodan':[
+[270,-.5,0,'ZK','L','Hidari Gedan-Barai'],[270,-1.5,0,'ZK','R','Migi Oi-Zuki chudan'],[90,-.5,0,'ZK','R','Migi Gedan-Barai',{t:180}],[90,-.5,0,'RE','R','Migi Tettsui-Uchi',{n:'Vorderen Fuß heranziehen, Arm im großen Kreis'}],[90,.5,0,'ZK','L','Hidari Oi-Zuki chudan'],
+[0,0,-.5,'ZK','L','Hidari Gedan-Barai'],[0,0,-1.5,'ZK','R','Migi Age-Uke'],[0,0,-2.5,'ZK','L','Hidari Age-Uke'],[0,0,-3.5,'ZK','R','Migi Age-Uke',{k:1}],
+[90,.5,-4,'ZK','L','Hidari Gedan-Barai',{t:-270}],[90,1.5,-4,'ZK','R','Migi Oi-Zuki chudan'],[270,.5,-4,'ZK','R','Migi Gedan-Barai',{t:180}],[270,-.5,-4,'ZK','L','Hidari Oi-Zuki chudan'],
+[180,0,-3.5,'ZK','L','Hidari Gedan-Barai'],[180,0,-2.5,'ZK','R','Migi Oi-Zuki chudan'],[180,0,-1.5,'ZK','L','Hidari Oi-Zuki chudan'],[180,0,-.5,'ZK','R','Migi Oi-Zuki chudan',{k:1}],
+[270,-.5,0,'KK','L','Hidari Shuto-Uke',{t:-270}],[315,-1.1,-.6,'KK','R','Migi Shuto-Uke'],[90,.5,0,'KK','R','Migi Shuto-Uke'],[45,1.1,-.6,'KK','L','Hidari Shuto-Uke']],
+'Heian Nidan':[
+[270,-.5,0,'KK','L','Hidari Haiwan-Uke jodan',{a:'B',n:'Rechter Arm angewinkelt vor der Stirn'}],[270,-.5,0,'KK','L','Hidari Nagashi-Uke, Migi Ura-Zuki',{a:'R'}],[270,-.5,0,'KK','L','Hidari Zuki chudan'],
+[90,0,0,'KK','R','Migi Haiwan-Uke jodan',{t:180,a:'B',n:'Linker Arm angewinkelt vor der Stirn'}],[90,0,0,'KK','R','Migi Nagashi-Uke, Hidari Ura-Zuki',{a:'L'}],[90,0,0,'KK','R','Migi Zuki chudan'],
+[180,0,0,'EIN','R','Migi Uraken und Yoko-Geri-Keage',{n:'Linken Fuß halb heranziehen, Kick nach hinten'}],[0,0,-.5,'KK','L','Hidari Shuto-Uke',{t:-180}],[0,0,-1.5,'KK','R','Migi Shuto-Uke'],[0,0,-2.5,'KK','L','Hidari Shuto-Uke'],[0,0,-3.5,'ZK','R','Migi Nukite chudan',{k:1,n:'Linke Hand drückt vorher ab (Osae-Uke)'}],
+[90,.5,-4,'KK','L','Hidari Shuto-Uke',{t:-270}],[135,1.1,-3.4,'KK','R','Migi Shuto-Uke'],[270,-.5,-4,'KK','R','Migi Shuto-Uke'],[225,-1.1,-3.4,'KK','L','Hidari Shuto-Uke'],
+[180,0,-3.4,'ZK','L','Migi Uchi-Uke',{a:'R',n:'Gegenseitig, Hüfte im Gyaku-Hanmi'}],[180,0,-3.1,'EIN','R','Migi Mae-Geri'],[180,0,-2.5,'ZK','R','Hidari Gyaku-Zuki chudan',{a:'L'}],[180,0,-2.5,'ZK','R','Hidari Uchi-Uke',{a:'L',n:'Gegenseitig, Hüfte im Gyaku-Hanmi'}],[180,0,-2.1,'EIN','L','Hidari Mae-Geri'],[180,0,-1.5,'ZK','L','Migi Gyaku-Zuki chudan',{a:'R'}],[180,0,-.5,'ZK','R','Migi Morote-Uke',{a:'B'}],
+[270,-.5,0,'ZK','L','Hidari Gedan-Barai',{t:-270}],[315,-1.1,-.6,'ZK','R','Migi Age-Uke'],[90,.5,0,'ZK','R','Migi Gedan-Barai'],[45,1.1,-.6,'ZK','L','Hidari Age-Uke',{k:1}]],
+'Heian Sandan':[
+[270,-.5,0,'KK','L','Hidari Uchi-Uke'],[270,-.9,0,'HS','L','Migi Uchi-Uke, Hidari Gedan-Uke',{a:'B',n:'Kosa-Uke, beide Arme gleichzeitig'}],[270,-.9,0,'HS','L','Hidari Uchi-Uke, Migi Gedan-Uke',{a:'B',n:'Arme wechseln'}],
+[90,0,0,'KK','R','Migi Uchi-Uke',{t:180}],[90,.4,0,'HS','R','Hidari Uchi-Uke, Migi Gedan-Uke',{a:'B',n:'Kosa-Uke, beide Arme gleichzeitig'}],[90,.4,0,'HS','R','Migi Uchi-Uke, Hidari Gedan-Uke',{a:'B',n:'Arme wechseln'}],
+[0,0,-.5,'KK','L','Hidari Morote-Uke',{a:'B'}],[0,0,-1.5,'ZK','R','Migi Nukite chudan',{n:'Linke Hand drückt vorher ab (Osae-Uke)'}],[0,0,-2.5,'KB','L','Hidari Tettsui-Uchi chudan',{t:-360,tl:'links herum über den Rücken drehen'}],[0,0,-3.5,'ZK','R','Migi Oi-Zuki chudan',{k:1}],
+[180,0,-4,'HS','L','Fäuste an die Hüften',{t:-180,a:'0',n:'Langsam drehen, Ellbogen nach außen'}],[180,0,-3.3,'KB','R','Migi Fumikomi, Empi-Uke'],[180,0,-3.3,'KB','R','Migi Uraken'],[180,0,-2.4,'KB','L','Hidari Fumikomi, Empi-Uke'],[180,0,-2.4,'KB','L','Hidari Uraken'],[180,0,-1.5,'KB','R','Migi Fumikomi, Empi-Uke'],[180,0,-1.5,'KB','R','Migi Uraken',{n:'Danach langsam Migi Tate-Shuto-Uke'}],
+[180,0,-.5,'ZK','L','Hidari Oi-Zuki chudan'],[0,0,0,'KB','L','Migi Zuki über die Schulter, Hidari Ushiro-Empi',{t:-180,a:'B',n:'Rechten Fuß heranziehen, dann drehen'}],[0,.5,0,'KB','R','Hidari Zuki über die Schulter, Migi Ushiro-Empi',{a:'B',k:1,n:'Yori-Ashi nach rechts'}]],
+'Heian Yondan':[
+[270,-.5,0,'KK','L','Hidari Kaishu-Haiwan-Uke',{a:'B',n:'Langsam, offene Hände'}],[90,0,0,'KK','R','Migi Kaishu-Haiwan-Uke',{t:180,a:'B',n:'Langsam, offene Hände'}],[0,0,-.5,'ZK','L','Gedan-Juji-Uke',{a:'B'}],[0,0,-1.5,'KK','R','Migi Morote-Uke',{a:'B'}],
+[270,0,-2,'EIN','L','Hidari Uraken und Yoko-Geri-Keage'],[270,-.5,-2,'ZK','L','Migi Mae-Empi',{a:'R'}],[90,0,-2,'EIN','R','Migi Uraken und Yoko-Geri-Keage',{t:180}],[90,.5,-2,'ZK','R','Hidari Mae-Empi',{a:'L'}],
+[90,.3,-2,'ZK','R','Hidari Shuto gedan, Migi Shuto jodan',{a:'B',n:'Blick geht nach vorne'}],[0,0,-2.2,'ZK','L','Migi Shuto-Uchi jodan',{a:'R',n:'Linke Hand wehrt jodan ab'}],[0,0,-2.6,'EIN','R','Migi Mae-Geri jodan'],[0,0,-3.5,'KO','R','Migi Uraken',{k:1,n:'Weit nach vorne springen'}],
+[135,.5,-3.3,'KK','L','Kakiwake-Uke',{t:-225,a:'B',n:'Langsam'}],[135,.7,-3.1,'EIN','R','Migi Mae-Geri'],[135,1.1,-2.7,'ZK','R','Migi Oi-Zuki chudan'],[135,1.1,-2.7,'ZK','R','Hidari Gyaku-Zuki chudan',{a:'L'}],
+[225,-.5,-3.3,'KK','R','Kakiwake-Uke',{a:'B',n:'Langsam'}],[225,-.7,-3.1,'EIN','L','Hidari Mae-Geri'],[225,-1.1,-2.7,'ZK','L','Hidari Oi-Zuki chudan'],[225,-1.1,-2.7,'ZK','L','Migi Gyaku-Zuki chudan',{a:'R'}],
+[180,0,-2.7,'KK','L','Hidari Morote-Uke',{a:'B'}],[180,0,-1.9,'KK','R','Migi Morote-Uke',{a:'B'}],[180,0,-1.1,'KK','L','Hidari Morote-Uke',{a:'B'}],[180,0,-1,'ZK','L','Beide Hände greifen den Kopf',{a:'B'}],[180,0,-.7,'EIN','R','Migi Hiza-Geri',{a:'B',k:1}],
+[0,0,-.3,'KK','L','Hidari Shuto-Uke',{t:-180}],[0,0,-1,'KK','R','Migi Shuto-Uke']],
+'Heian Godan':[
+[270,-.5,0,'KK','L','Hidari Uchi-Uke'],[270,-.5,0,'KK','L','Migi Gyaku-Zuki chudan',{a:'R'}],[0,0,0,'HS','L','Hidari Mizu-Nagare-Kamae',{n:'Langsam, Unterarm vor der Brust'}],[90,.5,0,'KK','R','Migi Uchi-Uke'],[90,.5,0,'KK','R','Hidari Gyaku-Zuki chudan',{a:'L'}],[0,0,0,'HS','R','Migi Mizu-Nagare-Kamae',{n:'Langsam, Unterarm vor der Brust'}],
+[0,0,-.5,'KK','R','Migi Morote-Uke',{a:'B'}],[0,0,-1.5,'ZK','L','Gedan-Juji-Uke',{a:'B'}],[0,0,-1.5,'ZK','L','Jodan-Juji-Uke',{a:'B',n:'Offene Hände'}],[0,0,-1.5,'ZK','L','Chudan-Osae-Uke',{a:'B',n:'Hände zur rechten Seite ziehen'}],[0,0,-1.5,'ZK','L','Hidari Zuki chudan',{n:'Manche Dojos: Tettsui-Uchi'}],[0,0,-2.5,'ZK','R','Migi Oi-Zuki chudan',{k:1}],
+[180,0,-1.6,'KB','R','Migi Fumikomi, Gedan-Barai',{t:-180}],[0,0,-1.6,'KB','L','Hidari Haishu-Uke',{t:-180,tl:'nur der Blick wechselt',n:'Langsam'}],[0,0,-2,'EIN','R','Migi Mikazuki-Geri',{n:'In die linke Handfläche'}],[0,0,-2.6,'KB','R','Migi Mae-Empi'],[0,0,-2.9,'KO','R','Migi Morote-Uke',{a:'B'}],[180,0,-2.9,'RE','L','Migi Koho-Tsuki-Age',{t:-180,a:'R',n:'Faust hoch nach hinten, Blick folgt'}],
+[180,0,-1.7,'KO','R','Sprung, Gedan-Juji-Uke',{a:'B',k:1}],[180,0,-.8,'ZK','R','Migi Morote-Uke',{a:'B'}],[0,0,-.8,'ZK','L','Migi Gedan-Nukite, Hidari Nagashi-Uke',{t:-180,a:'B'}],[0,0,-.7,'KK','L','Manji-Gamae, links gedan',{a:'B'}],[0,0,-.9,'KK','R','Hidari Gedan-Nukite, dann Manji-Gamae',{a:'B',n:'Erst Heisoku-Dachi, dann rechts vor. Rechts gedan'}]]};
+/* Kihon: [Stellung, Richtung, Technik, Umfang] */
+const w='5 Mal, mit Wendung',f='5 Mal';
+const G={8:{b:'#f7d21e',g:'Gelb',kata:'Heian Shodan',kihon:[['ZK','v','Oi-Zuki chudan',w],['ZK','v','Gyaku-Zuki chudan',f],['ZK','r','Age-Uke',w],['ZK','r','Soto-Ude-Uke',w],['ZK','r','Gedan-Barai',w],['KK','r','Shuto-Uke',f],['ZK','v','Mae-Geri-Keage chudan',w]],
+kumite:[['Gohon-Kumite jodan','5 Mal Oi-Zuki jodan, Abwehr Age-Uke, zum Schluss Gyaku-Zuki mit Kiai'],['Gohon-Kumite chudan','5 Mal Oi-Zuki chudan, Abwehr Soto-Uke, zum Schluss Gyaku-Zuki mit Kiai']]},
+7:{b:'#f08019',g:'Orange',kata:'Heian Nidan',kihon:[['ZK','v','Oi-Zuki jodan und Gyaku-Zuki chudan im Wechsel',f],['ZK','r','Gedan-Barai, Gyaku-Zuki',w],['ZK','r','Soto-Ude-Uke, Gyaku-Zuki',w],['KK','r','Shuto-Uke',f],['ZK','v','Mae-Geri-Keage chudan',w],['KB','v','Mawashi-Geri jodan','3 Mal pro Seite, mit Wendung']],
+kumite:[['Sanbon-Kumite jodan','3 Mal Oi-Zuki jodan, Abwehr Age-Uke, dann Gyaku-Zuki mit Kiai'],['Sanbon-Kumite chudan','3 Mal Oi-Zuki chudan, Abwehr Soto-Uke, dann Gyaku-Zuki mit Kiai'],['Sanbon-Kumite Mae-Geri','3 Mal Mae-Geri, Abwehr Gedan-Barai, dann Gyaku-Zuki mit Kiai']]},
+6:{b:'#2c9a4b',g:'Grün',kata:'Heian Sandan',kihon:[['ZK','v','Sanbon-Zuki',f],['KK','r','Shuto-Uke, dann im Zenkutsu-Dachi Gyaku-Tate-Nukite',f],['ZK','v','Yoko-Uraken jodan, Gyaku-Zuki',f],['ZK','r','Age-Uke, Gyaku-Zuki',f],['ZK','v','Mae-Geri, Gyaku-Zuki',f],['ZK','r','Uchi-Ude-Uke, Gyaku-Zuki',f],['ZK','v','Mawashi-Geri chudan',w],['KB','s','Yoko-Geri-Kekomi chudan','3 Mal pro Seite, mit Wendung']],
+kumite:[['Kihon-Ippon-Kumite, Oi-Zuki jodan','2 Mal pro Seite, Abwehr Age-Uke, Konter frei'],['Kihon-Ippon-Kumite, Oi-Zuki chudan','2 Mal pro Seite, Abwehr Uchi-Uke, Konter frei'],['Kihon-Ippon-Kumite, Mae-Geri','2 Mal pro Seite, Abwehr Nagashi-Uke, Konter frei'],['Kihon-Ippon-Kumite, Mawashi-Geri','2 Mal pro Seite, Abwehr Te-Nagashi-Uke, Konter frei']]},
+5:{b:'#2f7de0',g:'Blau',kata:'Heian Yondan',kihon:[['ZK','v','Kizami-Zuki im Gleitschritt, dann mit Schritt Oi-Zuki',w],['ZK','v','Gyaku-Zuki im Stand, dann mit Schritt Gyaku-Zuki',f],['ZK','r','Age-Uke, Gyaku-Age-Empi',w],['ZK','r','Gedan-Barai, Gyaku-Mawashi-Empi',w],['KK','r','Morote-Uchi-Ude-Uke, dann im Zenkutsu-Dachi Gyaku-Zuki',f],['KK','v','Shuto-Uke, dann im Zenkutsu-Dachi Gyaku-Shuto-Uchi jodan',w],['ZK','v','Mae-Geri mit dem vorderen Bein, dann mit Schritt Mawashi-Geri',f],['ZK','r','Ushiro-Geri ohne Drehung',f]],
+kumite:[['Kaeshi-Kumite jodan','Zuki jodan, Abwehr Age-Uke, Konter Gyaku-Zuki'],['Kaeshi-Kumite chudan','Zuki chudan, Abwehr Soto-Ude-Uke, Konter Gyaku-Zuki'],['Kaeshi-Kumite Mae-Geri','Mae-Geri, Abwehr Gedan-Nagashi-Uke, Konter Gyaku-Zuki']]},
+4:{b:'#2f7de0',g:'Blau',kata:'Heian Godan',kihon:[['ZK','v','Oi-Zuki, Gyaku-Zuki',f],['KK','r','Uchi-Ude-Uke, dann im Zenkutsu-Dachi Gyaku-Zuki',w],['ZK','r','Age-Uke, Soto-Ude-Uke mit demselben Arm, Gyaku-Zuki',f],['ZK','v','Shuto-Uchi, Gyaku-Haito-Uchi',w],['ZK','v','Uraken, Yoko-Geri-Kekomi mit dem vorderen Bein, Gyaku-Zuki',w],['ZK','v','Ushiro-Geri',w],['KB','v','Ura-Mawashi-Geri oder Ashi-Barai','3 Mal pro Seite']],
+kumite:[['Kaeshi-Kumite Fauststöße','Zuki jodan gegen Age-Uke, Zuki chudan gegen Soto-Ude-Uke, Konter frei'],['Kaeshi-Kumite Mae-Geri','Abwehr Gedan-Barai, Konter frei'],['Kaeshi-Kumite Mawashi-Geri','Abwehr Te-Nagashi-Uke, Konter frei']]},
+3:{b:'#7b4a26',g:'Braun',kata:'Tekki Shodan',kihon:[['ZK','v','Oi-Zuki, zurück mit Gedan-Barai, vor mit Oi-Zuki',w],['ZK','v','Gyaku-Zuki und Kizami-Zuki im Stand, dann mit Schritt Gyaku-Zuki',f],['KK','r','Age-Uke, Mae-Geri mit dem vorderen Bein, dann im Zenkutsu-Dachi Gyaku-Zuki',w],['ZK','r','Uchi-Ude-Uke, Gyaku-Zuki, Kizami-Zuki',f],['ZK','v','Mawashi-Geri mit dem vorderen Bein, Ushiro-Geri',w],['KB','s','2 Mal Yoko-Geri-Keage, nach der Wendung 2 Mal Kekomi zurück',''],['ZK','v','Ura-Mawashi-Geri oder Ashi-Barai, dann Gyaku-Zuki',w]],
+kumite:['Kizami-Zuki jodan','Gyaku-Zuki chudan','Mae-Geri chudan','Mawashi-Geri','Ushiro-Geri chudan'].map(x=>['Jiyu-Ippon-Kumite, '+x,'2 Mal pro Seite, Abwehr und Konter frei'])}};
+const PARTS={kihon:'Kihon',kata:'Ganze Kata',step:'Kata Schritt für Schritt',kumite:'Kumite mit Partner',own:'Eigene Übungen'};
+const MODES={cam:['Kamera','Handy hinstellen. Stehst du still, geht es weiter.'],kiai:['Kiai','Ein lauter Kiai schaltet weiter.'],body:['Handy am Körper','Bewegungssensor, zum Beispiel im Armband.'],time:['Feste Zeit','Nach Ablauf kommt die nächste Übung.']};
+const HINT={cam:'Stell das Handy so auf, dass du ganz im Bild bist und sich sonst nichts bewegt. Das Bild wird nur auf dem Gerät ausgewertet und nicht gespeichert.',kiai:'Laute Musik oder andere im Raum können versehentlich weiterschalten. Der Ton wird nicht gespeichert.',body:'Das Handy muss fest sitzen, sonst wackelt es nach. Der Bildschirm muss an bleiben.',time:'Funktioniert überall, auch in der Claude-App.'};
+
+/* Einstellungen */
+const S={g:6,parts:['kihon','kata'],mode:'cam',hold:2.5,secs:30,sens:1,prep:8,mix:false,tab:'train',own:'',kn:'Heian Sandan'};
+try{const o=JSON.parse(localStorage.getItem('karate-ansage')||'{}');for(const k in S)if(typeof o[k]===typeof S[k])S[k]=o[k];S.parts=(Array.isArray(S.parts)?S.parts:['kihon']).filter(p=>PARTS[p]);if(!G[S.g])S.g=6;if(!K[S.kn])S.kn='Heian Sandan';if(!MODES[S.mode])S.mode='cam'}catch(e){}
+const keep=()=>{try{localStorage.setItem('karate-ansage',JSON.stringify(S))}catch(e){}};
+let ki=0,off=new Set(),run=null,dbdoc=null,tts=null,perms=null,blocked={};
+
+/* Matte */
+{let h='';for(let x=-20;x<20;x++)for(let y=-9;y<5;y++){const red=y>=1||y<-6||x<-5||x>=5;h+=`<rect x="${x*50}" y="${y*50-0}" width="50" height="50" fill="${red?'#d3271f':'var(--mat)'}" stroke="${red?'#e4574f':'var(--line)'}"/>`}$('tiles').innerHTML=h}
+let rot=0,lastH=0;
+const turnOf=(m,p)=>{if(m[6]?.t!=null)return m[6].t;let d=(m[0]-p+540)%360-180;return d===-180?180:d};
+function foot(x,y,r){return`<ellipse cx="${x}" cy="${y}" rx="3.6" ry="7.5" transform="rotate(${r} ${x} ${y})" fill="#f2c9a5" stroke="#0d1530" stroke-width=".8"/>`}
+function draw(m,big){
+ const st=m?m[3]:'SH',lead=m?m[4]:'L',s=lead==='L'?-1:1,arm=m?(m[6]?.a||lead):'0';let feet,tr=0;
+ if(st==='ZK')feet=foot(9*s,-22,0)+foot(-9*s,20,-30*s);
+ else if(st==='KK')feet=foot(0,-20,0)+foot(0,16,-90*s);
+ else if(st==='KB'){feet=foot(0,-20,-90*s)+foot(0,20,-90*s);tr=-90*s}
+ else if(st==='HS')feet=foot(-4,-3,0)+foot(4,-3,0);
+ else if(st==='KO')feet=foot(5*s,-10,0)+foot(-3*s,3,20*s);
+ else if(st==='RE')feet=foot(4*s,-12,0)+foot(-4*s,6,-45*s);
+ else if(st==='EIN')feet=foot(-5*s,2,-15*s)+`<path d="M${5*s} 0V-30" stroke="#fff" stroke-width="9" stroke-linecap="round"/>`+foot(5*s,-35,0);
+ else feet=foot(-9,-3,-12)+foot(9,-3,12);
+ const A=a=>`<path d="M${a*13} 0L${a*5} ${st==='EIN'?-15:-24}" stroke="#fff" stroke-width="7" stroke-linecap="round"/><circle cx="${a*5}" cy="${st==='EIN'?-17:-27}" r="4" fill="#f2c9a5"/>`;
+ const belt=G[S.g].b;
+ $('fig').innerHTML=`<circle r="44" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="5"/><circle id="ring" r="44" fill="none" stroke="#fff" stroke-width="5" pathLength="1" stroke-dasharray="0 2" transform="rotate(-90)"/>${feet}<g><g transform="rotate(${tr})"><ellipse rx="17" ry="9.5" fill="#fff" stroke="#0d1530" stroke-width="1"/><path d="M-9 6Q0 11 9 6" stroke="${belt}" stroke-width="4" fill="none"/></g>${arm==='B'?A(-1)+A(1):arm==='L'?A(-1):arm==='R'?A(1):''}<circle r="7.5" fill="#22160f"/><path d="M-3 -7Q0 -11 3 -7" fill="#f2c9a5"/></g>`;
+ const x=m?m[1]*50:0,y=m?m[2]*50:big?-105:0;
+ $('fig').style.transform=`translate(${x}px,${y}px) rotate(${rot}deg) scale(${big?2.1:.8})`;
+ $('dirs').style.display=m||!big?'':'none';
+}
+function showMove(kn,i){const a=K[kn],m=a[i];const p=i?a[i-1][0]:0;
+ if(i===0&&lastH!==0||showMove.k!==kn||showMove.i!==i-1){rot=0;for(let j=0;j<=i;j++)rot+=turnOf(a[j],j?a[j-1][0]:0)}else rot+=turnOf(m,p);
+ showMove.k=kn;showMove.i=i;lastH=m[0];draw(m);$('path').setAttribute('d','M0 0'+a.slice(0,i+1).map(q=>`L${q[1]*50} ${q[2]*50}`).join(''))}
+function idle(){rot=0;showMove.k=0;$('path').setAttribute('d','');draw(null,true)}
+const ring=v=>$('ring')?.setAttribute('stroke-dasharray',`${Math.max(0,Math.min(1,v))} 2`);
+const turnTxt=(m,p)=>{if(m[6]?.tl)return m[6].tl;const t=turnOf(m,p);return t?`${Math.abs(t)} Grad nach ${t<0?'links':'rechts'}`:''};
+const moveInfo=(kn,i)=>{const m=K[kn][i];return[turnTxt(m,i?K[kn][i-1][0]:0),ST[m[3]],m[6]?.n].filter(Boolean).join('. ')};
+
+/* Übungsliste */
+const steps=kn=>K[kn].map((m,i)=>({id:kn+i,type:'step',kn,i,name:m[5],sub:moveInfo(kn,i)+(m[6]?.k?'. Kiai':''),say:[turnTxt(m,i?K[kn][i-1][0]:0),m[5],m[6]?.k?'Kiai!':''].filter(Boolean).join('. ')}));
+function build(){const g=G[S.g],o=[];for(const p in PARTS){if(!S.parts.includes(p))continue;
+ if(p==='kihon')o.push(...g.kihon.map((k,i)=>({id:'k'+S.g+i,type:'kihon',name:k[2],sub:[ST[k[0]]+' '+DIR[k[1]],k[3]].filter(Boolean).join('. '),say:`${ST[k[0]]} ${DIR[k[1]]}. ${k[2]}. ${k[3]}`})));
+ if(p==='kata')o.push({id:'ka'+S.g,type:'kata',name:g.kata,sub:'Ganze Kata',say:'Kata. '+g.kata});
+ if(p==='step'&&K[g.kata])o.push(...steps(g.kata));
+ if(p==='kumite')o.push(...g.kumite.map((k,i)=>({id:'u'+S.g+i,type:'kumite',name:k[0],sub:k[1],say:k[0]+'. '+k[1]})));
+ if(p==='own')S.own.split('\n').map(x=>x.trim().slice(0,300)).filter(Boolean).forEach((x,i)=>o.push({id:'o'+x+i,type:'own',name:x,sub:'Eigene Übung',say:x}))}
+ return o}
+
+/* Oberfläche */
+const chips=(el,o,on)=>{$(el).innerHTML=Object.entries(o).map(([k,v])=>`<button data-v="${esc(k)}" aria-pressed="${on(k)}">${v}</button>`).join('')};
+function render(){
+ for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.tab===S.tab);
+ $('run').hidden=!run;$('train').hidden=!!run||S.tab!=='train';$('kata').hidden=!!run||S.tab!=='kata';$('tabs').hidden=!!run;
+ if(run)return;
+ $('grades').innerHTML=[8,7,6,5,4,3].map(k=>`<button data-v="${k}" aria-pressed="${k===S.g}">${k}. Kyu <span style="display:inline-block;width:18px;height:8px;border-radius:2px;background:${G[k].b};border:1px solid #fff;vertical-align:middle"></span></button>`).join('');
+ chips('parts',PARTS,k=>S.parts.includes(k));
+ $('modes').innerHTML=Object.entries(MODES).map(([k,[a,b]])=>`<button data-v="${k}" aria-pressed="${k===S.mode}">${a}<small>${blocked[k]?'Hier gesperrt. Öffne die Seite im Browser.':b}</small></button>`).join('');
+ $('mhint').textContent=HINT[S.mode];
+ const sl=(id,t,min,max,st,u)=>`<label class="sl" for="s-${id}"><span>${t}: <output id="o-${id}">${String(S[id]).replace('.',',')}</output>${u}</span><input type="range" id="s-${id}" min="${min}" max="${max}" step="${st}" value="${S[id]}"></label>`;
+ $('sliders').innerHTML=(S.mode==='cam'||S.mode==='body'?sl('hold','So lange still stehen',1.5,6,.5,' Sekunden'):'')+(S.mode==='time'?sl('secs','Zeit pro Übung',10,180,5,' Sekunden'):sl('sens','Empfindlichkeit',.5,2,.25,'×'))+sl('prep','Vorlauf bis zur ersten Ansage',3,30,1,' Sekunden');
+ $('mix').setAttribute('aria-pressed',S.mix);list();
+ $('katas').innerHTML=Object.keys(K).map(k=>`<button data-v="${k}" aria-pressed="${k===S.kn}">${k.replace('Heian ','')}</button>`).join('');
+ if(S.tab==='kata')kata();else idle();
+}
+function list(){const l=build(),n=l.filter(e=>!off.has(e.id)).length;$('lh').textContent=n===1?'1 Übung im Training':n+' Übungen im Training';$('start').disabled=!n;
+ $('list').innerHTML=l.map((e,i)=>`<li><button data-id="${esc(e.id)}" aria-pressed="${!off.has(e.id)}"><span>${i+1}</span><span>${esc(e.name)}<small>${esc(e.sub)}</small></span></button></li>`).join('')||'<li class="mute">Noch nichts ausgewählt. Wähle oben Kihon oder trage eigene Übungen ein.</li>'}
+function kata(){const a=K[S.kn],m=a[ki];showMove(S.kn,ki);$('kpos').textContent=`${S.kn}, ${ki+1} von ${a.length}`;$('kmove').innerHTML=esc(m[5])+(m[6]?.k?' <span class="kiai">Kiai</span>':'');$('kinfo').textContent=moveInfo(S.kn,ki);$('kprev').disabled=!ki;$('knext').disabled=ki===a.length-1;
+ $('moves').innerHTML=a.map((q,i)=>`<li><button data-i="${i}" aria-pressed="${i===ki}"><span>${i+1}</span><span>${esc(q[5])}${q[6]?.k?' <span class="kiai">Kiai</span>':''}<small>${esc(moveInfo(S.kn,i))}</small></span></button></li>`).join('')}
+const pick=(id,fn)=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(b){fn(b.dataset.v??b.dataset.tab??b.dataset.id??+b.dataset.i);keep()}});
+pick('tabs',v=>{S.tab=v;ki=0;render()});pick('grades',v=>{S.g=+v;if(K[G[v].kata])S.kn=G[v].kata;render()});
+pick('parts',v=>{S.parts=S.parts.includes(v)?S.parts.filter(x=>x!==v):[...S.parts,v];render();if(v==='step'&&S.g===3&&S.parts.includes(v))msg('Tekki Shodan gibt es noch nicht Schritt für Schritt. Nimm dafür „Ganze Kata“.')});
+pick('modes',v=>{S.mode=v;render()});pick('list',v=>{off.has(v)?off.delete(v):off.add(v);list()});pick('katas',v=>{S.kn=v;ki=0;render()});
+pick('moves',v=>{ki=v;kata()});$('kprev').onclick=()=>{ki--;kata()};$('knext').onclick=()=>{ki++;kata()};
+$('mix').onclick=()=>{S.mix=!S.mix;$('mix').setAttribute('aria-pressed',S.mix);keep()};
+$('sliders').addEventListener('input',e=>{const k=e.target.id.slice(2);S[k]=+e.target.value;$('o-'+k).textContent=String(S[k]).replace('.',',');keep()});
+const msg=t=>{$('msg').hidden=!t;$('msg').textContent=t||'';if(t&&!run)$('msg').scrollIntoView({block:'nearest'})};
+
+/* Eigene Übungen speichern */
+$('own').value=S.own;let sv=0,busy=false,dirty=false,touched=false;
+$('own').addEventListener('input',()=>{touched=true;S.own=$('own').value;if(S.own.trim()&&!S.parts.includes('own')){S.parts.push('own');chips('parts',PARTS,k=>S.parts.includes(k))}keep();list();dirty=true;clearTimeout(sv);sv=setTimeout(push,900)});
+async function push(){if(!dbdoc||busy||!dirty)return;busy=true;dirty=false;let ok=true;try{await dbdoc.set({own:S.own});$('saved').textContent='Gespeichert.'}catch(e){ok=false;dirty=true;$('saved').textContent='Nur auf diesem Gerät gespeichert.'}busy=false;if(ok&&dirty)push()}
+(async()=>{const c=window.claude;if(!c?.use)return;
+ c.use('tts').then(t=>tts=t).catch(()=>{});
+ c.use('permissions').then(async p=>{perms=p;if(!p)return;for(const[m,n]of[['cam','camera'],['kiai','microphone'],['body','motion']])try{if(await p.state(n)==='unavailable')blocked[m]=1}catch(e){}if(Object.keys(blocked).length&&!run){if(blocked[S.mode])S.mode='time';render()}}).catch(()=>{});
+ try{const[db,u]=await Promise.all([c.use('db'),c.use('user')]);const id=u&&await u.id();if(!db||!id)return;const d=db.doc('data/users/'+id+'/own');const s=await d.get();if(s.metadata?.fromCache)return;
+  if(s.exists&&!touched){S.own=String(s.data().own??'');$('own').value=S.own;keep();if(!run)list()}dbdoc=d;if(dirty)push()}catch(e){}})();
+
+/* Stimme und Töne */
+let ac,dev=true;const beep=(fr=880,d=.15)=>{try{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=fr;g.gain.setValueAtTime(.25,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}};
+const limit=(p,ms)=>Promise.race([p,sleep(ms).then(()=>{throw Error('zeit')})]);
+function hush(){try{speechSynthesis.cancel()}catch(e){}try{tts?.stop()}catch(e){}}
+async function say(t){
+ hush();const ms=2500+t.length*130;
+ const v=dev&&window.speechSynthesis?speechSynthesis.getVoices().find(x=>x.lang.startsWith('de')):null;
+ if(v)try{await limit(new Promise((ok,no)=>{const u=new SpeechSynthesisUtterance(t);u.voice=v;u.lang=v.lang;let s=0;u.onstart=()=>s=1;u.onend=ok;u.onerror=e=>/cancel|interrupt/.test(e.error)?ok():no(e);speechSynthesis.speak(u);setTimeout(()=>s||no(Error('stumm')),1800)}),ms);return}catch(e){dev=false;try{speechSynthesis.cancel()}catch(_){}}
+ if(tts)try{await limit(tts.speak(t,{language:'de'}),ms+4000);return}catch(e){}
+ beep(660);await sleep(1200)}
+
+/* Erkennung: D.v ab 1 heißt Bewegung oder Kiai, unter 0,5 Ruhe */
+const D={raw:0,v:0,base:0,stop(){}};
+async function ask(n){if(perms)try{await perms.request([n])}catch(e){}}
+async function openSensor(mode){
+ D.raw=D.v=D.base=0;D.stop=()=>{};
+ if(mode==='cam'){
+  const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:320},height:{ideal:240}}});
+  const v=$('cam');v.srcObject=st;v.hidden=false;await v.play();const c=document.createElement('canvas');c.width=64;c.height=48;const x=c.getContext('2d',{willReadFrequently:true});let old;
+  const t=setInterval(()=>{x.drawImage(v,0,0,64,48);const p=x.getImageData(0,0,64,48).data,g=new Uint8Array(3072);let n=0;for(let i=0;i<3072;i++){g[i]=p[i*4]*.3+p[i*4+1]*.59+p[i*4+2]*.11;if(old&&Math.abs(g[i]-old[i])>18)n++}old=g;D.raw=D.raw*.5+n/3072*.5;D.v=D.raw*S.sens/Math.max(.012,D.base*3)},90);
+  D.stop=()=>{clearInterval(t);st.getTracks().forEach(q=>q.stop());v.srcObject=null;v.hidden=true};
+ }else if(mode==='kiai'){
+  const st=await navigator.mediaDevices.getUserMedia({audio:{autoGainControl:false,noiseSuppression:false,echoCancellation:true}});
+  const an=ac.createAnalyser();an.fftSize=1024;ac.createMediaStreamSource(st).connect(an);const b=new Float32Array(1024);
+  const t=setInterval(()=>{an.getFloatTimeDomainData(b);let s=0;for(const q of b)s+=q*q;D.raw=Math.sqrt(s/1024);D.v=D.raw*S.sens/Math.max(.12,D.base*5)},50);
+  D.stop=()=>{clearInterval(t);st.getTracks().forEach(q=>q.stop())};
+ }else if(mode==='body'){
+  if(window.DeviceMotionEvent?.requestPermission&&await DeviceMotionEvent.requestPermission()!=='granted')throw Error('nein');
+  let n=0,avg=9.8;const h=e=>{const a=e.accelerationIncludingGravity;if(!a||a.x==null)return;n++;const m=Math.hypot(a.x,a.y,a.z);avg+=(m-avg)*.05;D.raw=D.raw*.8+Math.abs(m-avg)*.2;D.v=D.raw*S.sens/Math.max(1.2,D.base*3)};
+  addEventListener('devicemotion',h);D.stop=()=>removeEventListener('devicemotion',h);await sleep(1200);if(!n){D.stop();throw Error('still')}
+ }}
+
+/* Ablauf */
+let lock;
+async function begin(items){
+ if(run||!items.length)return;msg('');ac??=new(window.AudioContext||window.webkitAudioContext)();ac.resume();try{speechSynthesis.getVoices()}catch(e){}
+ const mode=S.mode,R=run={items,mode,i:0,paused:false,skip:false,t0:Date.now(),done:0};
+ render();$('name').textContent='Mach dich bereit';$('sub').textContent='';$('pos').textContent='';$('next').textContent='Zuerst: '+items[0].name;$('stat').textContent='';idle();scrollTo(0,0);
+ if(mode!=='time')try{await ask({cam:'camera',kiai:'microphone',body:'motion'}[mode]);if(run!==R)return;await openSensor(mode);if(run!==R){D.stop();return}}catch(e){
+  if(run!==R)return;D.stop();run=null;S.tab='train';render();msg(`${MODES[mode][0]}: kein Zugriff. In der Claude-App ist das gesperrt. Öffne die Seite im Browser deines Handys und erlaube den Zugriff, oder wähle „Feste Zeit“. Falls du gerade erlaubt hast, tippe noch einmal auf Start.`);return}
+ try{lock=await navigator.wakeLock?.request('screen')}catch(e){}
+ const base=[];for(let s=S.prep;s>0;s--){$('stat').textContent=`Start in ${s}. ${mode==='cam'||mode==='body'?'Stell dich ruhig hin.':''}`;ring(1-s/S.prep);if(s<=3)beep(520,.1);for(let k=0;k<10;k++){await sleep(100);if(run!==R)return;if(s<=2&&s>0)base.push(D.raw)}if(R.skip)break}
+ base.sort((a,b)=>a-b);D.base=base[base.length>>1]||0;if(mode==='cam')D.base=Math.min(D.base,.03);
+ while(run===R&&R.i<items.length){const e=items[R.i];R.skip=false;R.jump=0;show(R,e);
+  $('stat').textContent='Ansage';let said=false;const sp=say(e.say).then(()=>said=true,()=>said=true);
+  while(!said&&!R.skip){await sleep(60);if(run!==R)return}
+  if(R.skip)hush();else await waitDone(R,e);
+  if(run!==R)return;if(R.jump){if(R.jump<0)R.i=Math.max(0,R.i-1);continue}R.done++;
+  beep(988,.12);await sleep(120);beep(1318,.18);ring(1);await sleep(e.type==='step'?200:900);
+  R.i++}
+ if(run===R)finish(R)}
+function show(R,e){$('pos').textContent=`${R.i+1} von ${R.items.length}`;$('name').textContent=e.name;$('sub').textContent=e.sub;const n=R.items[R.i+1];$('next').textContent=n?'Danach: '+n.name:'Das ist die letzte Übung.';if(e.type==='step')showMove(e.kn,e.i);else idle();ring(0)}
+async function waitDone(R,e){
+ const step=e.type==='step',min={step:.4,kihon:4,kata:20,kumite:8,own:4}[e.type],hold=step?Math.max(1,S.hold*.5):S.hold+(e.type==='kata'?1.5:0),T=step?Math.max(2,S.secs/10):S.secs*(e.type==='kata'?2:1);
+ let el=0,mv=0,still=0,loud=0,last=performance.now();
+ for(;;){await sleep(80);if(run!==R)return;const now=performance.now(),d=Math.min(.5,(now-last)/1000);last=now;if(R.skip)return;if(R.paused)continue;el+=d;let p=0,t='';
+  if(R.mode==='time'){p=el/T;t=`Noch ${Math.max(0,Math.ceil(T-el))} Sekunden`;if(p>=1)return}
+  else if(R.mode==='kiai'){loud=D.v>=1?loud+d:0;p=Math.min(1,D.v);t=el<min?'Los':'Fertig? Kiai!';if(loud>=.15&&el>=min)return}
+  else{if(D.v>=1)mv+=d;if(D.v<.5)still+=d;else if(D.v>=.75)still=0;const m=mv>.25;p=m&&el>=min?still/hold:0;t=!m?'Warte auf deine Bewegung':still>.4?'Ruhig stehen, gleich geht es weiter':'Bewegung erkannt';if(m&&el>=min&&still>=hold)return}
+  ring(p);if($('stat').textContent!==t)$('stat').textContent=t}}
+function close(){run=null;hush();D.stop();D.stop=()=>{};lock?.release?.().catch(()=>{});lock=null;$('pause').textContent='Pause'}
+function finish(R){const s=Math.round((Date.now()-R.t0)/1000);close();render();msg(`Training beendet. ${R.done} von ${R.items.length} Übungen in ${s<60?s+' Sekunden':Math.round(s/60)+(Math.round(s/60)===1?' Minute':' Minuten')}.`);say('Yame. Training beendet.')}
+setInterval(()=>{if(run){const s=(Date.now()-run.t0)/1000|0;$('clock').textContent=(s/60|0)+':'+String(s%60).padStart(2,'0')}},500);
+$('start').onclick=()=>{let l=build().filter(e=>!off.has(e.id));if(S.mix){const a=l.filter(e=>e.type!=='step'),b=l.filter(e=>e.type==='step');for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}l=[...a,...b]}begin(l)};
+$('ksay').onclick=()=>begin(steps(S.kn));
+$('done').onclick=()=>{if(run){run.paused=false;$('pause').textContent='Pause';run.skip=true}};
+$('back').onclick=()=>{if(run){run.jump=-1;run.skip=true;run.paused=false;$('pause').textContent='Pause'}};
+$('again').onclick=()=>{if(run){run.jump=1;run.skip=true;run.paused=false;$('pause').textContent='Pause'}};
+$('pause').onclick=()=>{if(run){run.paused=!run.paused;$('pause').textContent=run.paused?'Fortsetzen':'Pause';if(run.paused)$('stat').textContent='Pause'}};
+$('end').onclick=()=>{if(run)finish(run)};
+render();
+}
+</script></body></html>
