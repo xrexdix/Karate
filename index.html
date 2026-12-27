@@ -36,7 +36,7 @@ h1{white-space:nowrap}@media(max-width:420px){header h1{font-size:20px}}main{max
 #next{margin-top:18px;padding-top:12px;border-top:2px solid var(--soft)}
 </style>
 <main>
-<button id="upd" style="width:100%;margin-bottom:14px" hidden></button>
+<button id="upd" style="position:fixed;z-index:9;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));min-height:56px;background:var(--red);color:#fff;box-shadow:0 4px 18px #0006" hidden></button>
 <section id="run" hidden><div class="top"><span id="pos"></span><span id="clock"></span></div><p id="name" lang="de"></p><p id="sub"></p><p id="stat" role="status"></p><p id="mutemsg" class="mute" hidden>Keine Sprachausgabe. Beende das Training und tippe auf „Ton testen“.</p>
 <div class="ctl"><button class="go" id="done">Fertig, nächste Übung</button><button id="pause">Pause</button><button id="again">Nochmal ansagen</button><button id="back">Eine zurück</button><button id="end">Beenden</button></div><p id="next" class="mute"></p></section>
 
@@ -107,7 +107,7 @@ ol{list-style:none;padding:0;margin:0}#list li button,#moves li button{width:100
 </main>
 <script>
 {
-const VERSION='2.3';
+const VERSION='2.4';
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const ST={ZK:'Zenkutsu-Dachi',KK:'Kokutsu-Dachi',KB:'Kiba-Dachi',HS:'Heisoku-Dachi',KO:'Kosa-Dachi',RE:'Renoji-Dachi',EIN:'auf einem Bein',SH:'Shizentai'};
 const DIR={v:'nach vorne',r:'nach hinten',s:'seitwärts',o:''};
@@ -616,7 +616,8 @@ render();
 /* Version: vergleicht mit der Fassung auf dem Server */
 $('ver').textContent='Version '+VERSION;
 const neu=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++)if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0);return false};
-async function check(){try{const t=await(await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'})).text(),v=t.match(/const VERSION='([\d.]+)'/)?.[1];if(v&&neu(v,VERSION)){$('upd').hidden=false;$('upd').textContent=`Version ${v} ist da. Jetzt laden`;$('upd').onclick=()=>location.replace(location.pathname+'?v='+v)}}catch(e){}}
-check();document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(!run)return check();try{ac?.resume()}catch(e){}navigator.wakeLock?.request('screen').then(l=>{if(run)lock=l;else l.release()}).catch(()=>{})});
+/* Beim Start lädt eine neuere Version von selbst, beim Zurückkehren erscheint ein Knopf */
+async function check(start){try{const t=await(await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'})).text(),v=t.match(/const VERSION='([\d.]+)'/)?.[1];if(v&&neu(v,VERSION)&&!run){if(start===true&&!editing&&!location.search.includes('v='+v)){keep();location.replace(location.pathname+'?v='+v);return}$('upd').hidden=false;$('upd').textContent=`Version ${v} ist da. Jetzt laden`;$('upd').onclick=()=>location.replace(location.pathname+'?v='+v)}}catch(e){}}
+check(true);document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(!run)return check();try{ac?.resume()}catch(e){}navigator.wakeLock?.request('screen').then(l=>{if(run)lock=l;else l.release()}).catch(()=>{})});
 }
 </script></body></html>
