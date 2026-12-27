@@ -74,13 +74,14 @@ ol{list-style:none;padding:0;margin:0}#list li button,#moves li button{width:100
 <div class="row" id="katas"></div>
 <div style="margin:16px 0 12px"><p class="mute" id="kpos"></p><p id="kmove"></p><p id="kinfo"></p></div>
 <div class="ctl"><button id="kprev">Zurück</button><button id="knext">Weiter</button><button class="go" id="ksay">Schritt für Schritt ansagen</button></div>
+<div id="ksliders"></div><div class="row" style="margin-top:8px"><button id="kturn">Drehungen ansagen</button></div>
 <h2>Ablauf</h2><ol id="moves"></ol>
 <p class="mute" style="margin-top:18px">Wege schematisch. Zählweise und Details können je nach Dojo abweichen.</p>
 </section>
 </main>
 <script>
 {
-const VERSION='1.7';
+const VERSION='1.8';
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const ST={ZK:'Zenkutsu-Dachi',KK:'Kokutsu-Dachi',KB:'Kiba-Dachi',HS:'Heisoku-Dachi',KO:'Kosa-Dachi',RE:'Renoji-Dachi',EIN:'auf einem Bein',SH:'Shizentai'};
 const DIR={v:'vorwärts',r:'rückwärts',s:'seitwärts',o:''};
@@ -137,7 +138,7 @@ const MODES={cam:['Kamera','Handy hinstellen. Stehst du still, geht es weiter.']
 const HINT={cam:'Stell das Handy so auf, dass du ganz im Bild bist und sich sonst nichts bewegt. Das Bild wird nur auf dem Gerät ausgewertet und nicht gespeichert.',kiai:'Laute Musik oder andere im Raum können versehentlich weiterschalten. Der Ton wird nicht gespeichert.',body:'Zum Beispiel im Armband am Oberarm. Das Handy muss fest sitzen, sonst wackelt es nach. Der Bildschirm muss an bleiben.',time:'Funktioniert überall, auch in der Claude-App.'};
 
 /* Einstellungen */
-const S={g:6,parts:['kihon','kata'],mode:'cam',hold:2.5,secs:30,sens:1,prep:8,mix:false,tab:'train',own:'',jp:'ja',pron:'',v:0,kn:'Heian Sandan',prog:'gruen',progs:[{id:'gruen',name:'6. Kyu, grüner Gürtel',text:`ZK vor 5x Sanbon-Zuki
+const S={g:6,parts:['kihon','kata'],mode:'cam',hold:2.5,secs:30,sens:1,prep:8,mix:false,tab:'train',own:'',jp:'ja',pron:'',v:0,rate:1,krate:1.5,khold:.6,kpause:3,kturn:true,kn:'Heian Sandan',prog:'gruen',progs:[{id:'gruen',name:'6. Kyu, grüner Gürtel',text:`ZK vor 5x Sanbon-Zuki
 KK zurück 5x Shuto-Uke / ZK Gyaku-Tate-Nukite
 ZK vor 5x Yoko-Uraken Jodan (Arm bleibt stehen) / Gyaku-Zuki
 ZK zurück 5x Age-Uke / Gyaku-Zuki
@@ -187,7 +188,8 @@ const turnTxt=(m,p)=>{if(m[6]?.tl)return m[6].tl;const t=turnOf(m,p);return t?`$
 const moveInfo=(kn,i)=>{const m=K[kn][i];return[turnTxt(m,i?K[kn][i-1][0]:0),ST[m[3]],m[6]?.n].filter(Boolean).join('. ')};
 
 /* Übungsliste */
-const steps=kn=>K[kn].map((m,i)=>({id:kn+i,type:'step',kn,i,name:m[5],sub:moveInfo(kn,i)+(m[6]?.k?'. Kiai':''),say:[turnTxt(m,i?K[kn][i-1][0]:0),m[5],m[6]?.k?'Kiai!':''].filter(Boolean).join('. ')}));
+const kurz=(m,p)=>{if(!S.kturn)return'';if(m[6]?.tl)return/Blick/.test(m[6].tl)?'Blick wechseln':'links herum';const t=turnOf(m,p),a=Math.abs(t);return t?(a===90?'':a+' ')+(t<0?'links':'rechts'):''};
+const steps=kn=>K[kn].map((m,i)=>({id:kn+i,type:'step',kn,i,name:m[5],sub:moveInfo(kn,i)+(m[6]?.k?'. Kiai':''),say:[kurz(m,i?K[kn][i-1][0]:0),m[5],m[6]?.k?'Kiai!':''].filter(Boolean).join('. ')}));
 const ABK={ZK:ST.ZK,KK:ST.KK,KB:ST.KB,SD:'Sochin-Dachi',NA:'Neko-Ashi-Dachi',FD:'Fudo-Dachi'};
 const WEG=x=>/^(⇒|→|->|=>|vor)/i.test(x)?'vorwärts':/^(⇔|↔|<->|<=>|seit)/i.test(x)?'seitwärts':'rückwärts';
 const wort=t=>t.replace(/\b(ZK|KK|KB|SD|NA|FD)\b/g,m=>'im '+ABK[m]);
@@ -224,7 +226,8 @@ function render(){
  $('modes').innerHTML=Object.entries(MODES).map(([k,[a,b]])=>`<button data-v="${k}" aria-pressed="${k===S.mode}">${a}<small>${blocked[k]?'Hier gesperrt. Öffne die Seite im Browser.':b}</small></button>`).join('');
  $('mhint').textContent=HINT[S.mode];
  const sl=(id,t,min,max,st,u)=>`<label class="sl" for="s-${id}"><span>${t}: <output id="o-${id}">${String(S[id]).replace('.',',')}</output>${u}</span><input type="range" id="s-${id}" min="${min}" max="${max}" step="${st}" value="${S[id]}"></label>`;
- $('sliders').innerHTML=(S.mode==='cam'||S.mode==='body'?sl('hold','So lange still stehen',1.5,6,.5,' Sekunden'):'')+(S.mode==='time'?sl('secs','Zeit pro Übung',10,180,5,' Sekunden'):sl('sens','Empfindlichkeit',.5,2,.25,'×'))+sl('prep','Vorlauf bis zur ersten Ansage',3,30,1,' Sekunden');
+ $('sliders').innerHTML=(S.mode==='cam'||S.mode==='body'?sl('hold','So lange still stehen',.3,6,.1,' Sekunden'):'')+(S.mode==='time'?sl('secs','Zeit pro Übung',10,180,5,' Sekunden'):sl('sens','Empfindlichkeit',.5,2,.25,'×'))+sl('prep','Vorlauf bis zur ersten Ansage',3,30,1,' Sekunden')+sl('rate','Sprechtempo',.7,2,.1,'×');
+ $('ksliders').innerHTML=sl('krate','Sprechtempo in der Kata',.7,2.5,.1,'×')+(S.mode==='cam'||S.mode==='body'?sl('khold','Stillstand bis zur nächsten Technik',.2,3,.1,' Sekunden'):S.mode==='time'?sl('kpause','Pause bis zur nächsten Technik',.5,8,.5,' Sekunden'):'');$('kturn').setAttribute('aria-pressed',S.kturn);
  $('mix').setAttribute('aria-pressed',S.mix);list();
  $('katas').innerHTML=Object.keys(K).map(k=>`<button data-v="${k}" aria-pressed="${k===S.kn}">${k.replace('Heian ','')}</button>`).join('');
  if(S.tab==='kata')kata();else idle();
@@ -239,7 +242,8 @@ pick('parts',v=>{S.parts=S.parts.includes(v)?S.parts.filter(x=>x!==v):[...S.part
 pick('modes',v=>{S.mode=v;render()});pick('list',v=>{off.has(v)?off.delete(v):off.add(v);list()});pick('katas',v=>{S.kn=v;ki=0;render()});
 pick('moves',v=>{ki=v;kata()});$('kprev').onclick=()=>{ki--;kata()};$('knext').onclick=()=>{ki++;kata()};
 $('mix').onclick=()=>{S.mix=!S.mix;$('mix').setAttribute('aria-pressed',S.mix);keep()};
-$('sliders').addEventListener('input',e=>{const k=e.target.id.slice(2);S[k]=+e.target.value;$('o-'+k).textContent=String(S[k]).replace('.',',');keep()});
+$('kturn').onclick=()=>{S.kturn=!S.kturn;$('kturn').setAttribute('aria-pressed',S.kturn);keep()};
+for(const id of['sliders','ksliders'])$(id).addEventListener('input',e=>{const k=e.target.id.slice(2);S[k]=+e.target.value;$('o-'+k).textContent=String(S[k]).replace('.',',');keep()});
 const msg=t=>{$('msg').hidden=!t;$('msg').textContent=t||'';if(t&&!run)$('msg').scrollIntoView({block:'nearest'})};
 
 /* Eigene Programme */
@@ -289,18 +293,18 @@ const eigene=()=>S.pron.split('\n').map(l=>l.split('=').map(x=>x.trim())).filter
 function stuecke(t){const ja=S.jp==='ja'&&!!stimme('ja'),m=eigene();if(!m.length)return teile(t,ja);
  const re=new RegExp('(?<![\\p{L}])('+m.map(x=>x[0].replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')(?![\\p{L}])','giu');
  return t.split(re).flatMap((x,i)=>i%2?[{l:'de',t:m.find(e=>e[0].toLowerCase()===x.toLowerCase())[1]}]:teile(x,ja))}
-function speak(t,ms){return new Promise((ok,no)=>{let on=false;const l=stuecke(t);if(!l.length)return ok(true);
- cur=l.map((e,i)=>{const u=new SpeechSynthesisUtterance(e.t),v=stimme(e.l);if(v)u.voice=v;u.lang=v?v.lang.replace('_','-'):e.l==='ja'?'ja-JP':'de-DE';u.rate=e.l==='ja'?.9:1;
+function speak(t,ms,tempo){return new Promise((ok,no)=>{let on=false;const l=stuecke(t);if(!l.length)return ok(true);
+ cur=l.map((e,i)=>{const u=new SpeechSynthesisUtterance(e.t),v=stimme(e.l);if(v)u.voice=v;u.lang=v?v.lang.replace('_','-'):e.l==='ja'?'ja-JP':'de-DE';u.rate=(e.l==='ja'?.95:1)*tempo;
   u.onstart=()=>on=true;u.onend=()=>{if(i===l.length-1)ok(true)};u.onerror=e=>{if(/cancel|interrupt/.test(e.error))ok(true);else if(i===l.length-1&&on)ok(true);else if(!on&&i===l.length-1)no(Error(e.error))};return u});
  for(const u of cur)speechSynthesis.speak(u);try{speechSynthesis.resume()}catch(e){}
  setTimeout(()=>on||no(Error('stumm')),AND?6000:3500);setTimeout(()=>ok(true),ms)})}
 /* true, wenn gesprochen wurde. Der erste speak()-Aufruf läuft ohne await, damit er zum Antippen zählt */
-async function say(t){
+async function say(t,tempo=S.rate){
  const ss=window.speechSynthesis,ms=5000+t.length*170;let was=false;try{was=ss.speaking||ss.pending}catch(e){}
  hush();if(was)await sleep(120);
  const own=ss&&window.SpeechSynthesisUtterance&&fails<2&&(ss.getVoices().length||!tts);
- if(own)try{await speak(t,ms);fails=0;return true}catch(e){fails++;try{ss.cancel()}catch(_){}}
- if(tts)try{await limit(tts.speak(t,{language:'de'}),ms+4000);return true}catch(e){}
+ if(own)try{await speak(t,ms,tempo);fails=0;return true}catch(e){fails++;try{ss.cancel()}catch(_){}}
+ if(tts)try{await limit(tts.speak(t,{language:'de',rate:Math.min(1.5,tempo)}),ms+4000);return true}catch(e){}
  beep(660);await sleep(1200);return false}
 const HILFE=IOS?'Lautstärke hochstellen, während die App spricht, Stummmodus ausschalten und Bluetooth prüfen.':AND?'Medienlautstärke hochstellen (nicht den Klingelton) und Bluetooth prüfen.':'Lautstärke und Kopfhörer prüfen.';
 function vUi(){let v=null;try{v=stimme('ja')}catch(e){}for(const b of $('voices').querySelectorAll('[data-v]'))b.setAttribute('aria-pressed',b.dataset.v===S.jp);
@@ -345,21 +349,21 @@ async function begin(items){
  const base=[];for(let s=S.prep;s>0;s--){$('stat').textContent=`Start in ${s}. ${mode==='cam'||mode==='body'?'Stell dich ruhig hin.':''}`;ring(1-s/S.prep);if(s<=3)beep(520,.1);for(let k=0;k<10;k++){await sleep(100);if(run!==R)return;if(s<=2&&s>0)base.push(D.raw)}if(R.skip)break}
  base.sort((a,b)=>a-b);D.base=base[base.length>>1]||0;if(mode==='cam')D.base=Math.min(D.base,.03);
  while(run===R&&R.i<items.length){const e=items[R.i];R.skip=false;R.jump=0;show(R,e);
-  $('stat').textContent='Ansage';let said=false;say(e.say).then(ok=>{said=true;if(run===R)$('mutemsg').hidden=ok},()=>said=true);
-  while(!said&&!R.skip){await sleep(60);if(run!==R)return}
-  if(R.skip)hush();else await waitDone(R,e);
+  $('stat').textContent='Ansage';let said=false,vor=0;const step=e.type==='step';say(e.say,step?S.krate:S.rate).then(ok=>{said=true;if(run===R)$('mutemsg').hidden=ok},()=>said=true);
+  while(!said&&!R.skip){await sleep(60);if(run!==R)return;if(step&&D.v>=1)vor+=.06}
+  if(R.skip)hush();else await waitDone(R,e,vor);
   if(run!==R)return;if(R.jump){if(R.jump<0)R.i=Math.max(0,R.i-1);continue}R.done++;
-  beep(988,.12);await sleep(120);beep(1318,.18);ring(1);await sleep(e.type==='step'?200:900);
+  beep(988,step?.06:.12);ring(1);if(!step){await sleep(120);beep(1318,.18);await sleep(900)}
   R.i++}
  if(run===R)finish(R)}
 function show(R,e){$('pos').textContent=`${R.i+1} von ${R.items.length}`;$('name').textContent=e.name;$('sub').textContent=e.sub;const n=R.items[R.i+1];$('next').textContent=n?'Danach: '+n.name:'Das ist die letzte Übung.';if(e.type==='step')showMove(e.kn,e.i);else idle();ring(0)}
-async function waitDone(R,e){
- const step=e.type==='step',min={step:.4,kihon:4,kata:20,kumite:8,own:4}[e.type],hold=step?Math.max(1,S.hold*.5):S.hold+(e.type==='kata'?1.5:0),T=step?Math.max(2,S.secs/10):S.secs*(e.type==='kata'?2:1);
- let el=0,mv=0,still=0,loud=0,last=performance.now();
+async function waitDone(R,e,vor=0){
+ const step=e.type==='step',min={step:.1,kihon:4,kata:20,kumite:8,own:4}[e.type],hold=step?S.khold:S.hold+(e.type==='kata'?1.5:0),T=step?S.kpause:S.secs*(e.type==='kata'?2:1);
+ let el=0,mv=vor,still=0,loud=0,last=performance.now();
  for(;;){await sleep(80);if(run!==R)return;const now=performance.now(),d=Math.min(.5,(now-last)/1000);last=now;if(R.skip)return;if(R.paused)continue;el+=d;let p=0,t='';
   if(R.mode==='time'){p=el/T;t=`Noch ${Math.max(0,Math.ceil(T-el))} Sekunden`;if(p>=1)return}
   else if(R.mode==='kiai'){loud=D.v>=1?loud+d:0;p=Math.min(1,D.v);t=el<min?'Los':'Fertig? Kiai!';if(loud>=.15&&el>=min)return}
-  else{if(D.v>=1)mv+=d;if(D.v<.5)still+=d;else if(D.v>=.75)still=0;const m=mv>.25;p=m&&el>=min?still/hold:0;t=!m?'Warte auf deine Bewegung':still>.4?'Ruhig stehen, gleich geht es weiter':'Bewegung erkannt';if(m&&el>=min&&still>=hold)return}
+  else{if(D.v>=1)mv+=d;if(D.v<.5)still+=d;else if(D.v>=.75)still=0;const m=mv>(step?.12:.25);p=m&&el>=min?still/hold:0;t=!m?'Warte auf deine Bewegung':still>.4?'Ruhig stehen, gleich geht es weiter':'Bewegung erkannt';if(m&&el>=min&&still>=hold)return}
   ring(p);if($('stat').textContent!==t)$('stat').textContent=t}}
 function close(){run=null;hush();D.stop();D.stop=()=>{};lock?.release?.().catch(()=>{});lock=null;$('pause').textContent='Pause'}
 function finish(R){const s=Math.round((Date.now()-R.t0)/1000);close();render();msg(`Training beendet. ${R.done} von ${R.items.length} Übungen in ${s<60?s+' Sekunden':Math.round(s/60)+(Math.round(s/60)===1?' Minute':' Minuten')}.`);say('Yame. Training beendet.')}
