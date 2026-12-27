@@ -5,6 +5,7 @@ Trainings-App für Shotokan-Karate. Sie sagt die nächste Übung an und schaltet
 - Prüfungsprogramm Kihon: 9., 8. und 6. bis 1. Kyu sowie 1. Dan
 - DKV-Programm mit Kata und Kumite vom 8. bis 3. Kyu
 - Heian Shodan bis Heian Godan Schritt für Schritt
+- Technikübersicht mit Erklärungen, Bilder lädt man selbst als Datei
 - Eigene Trainingsprogramme anlegen und bearbeiten
 
 Die Versionsnummer steht oben in der App unter dem Titel. Gibt es eine neuere, erscheint ein Knopf zum Laden. Bei jeder Änderung `VERSION` in `index.html` erhöhen.
