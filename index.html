@@ -81,7 +81,7 @@ ol{list-style:none;padding:0;margin:0}#list li button,#moves li button{width:100
 </main>
 <script>
 {
-const VERSION='1.8';
+const VERSION='1.9';
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const ST={ZK:'Zenkutsu-Dachi',KK:'Kokutsu-Dachi',KB:'Kiba-Dachi',HS:'Heisoku-Dachi',KO:'Kosa-Dachi',RE:'Renoji-Dachi',EIN:'auf einem Bein',SH:'Shizentai'};
 const DIR={v:'vorwärts',r:'rückwärts',s:'seitwärts',o:''};
@@ -138,7 +138,7 @@ const MODES={cam:['Kamera','Handy hinstellen. Stehst du still, geht es weiter.']
 const HINT={cam:'Stell das Handy so auf, dass du ganz im Bild bist und sich sonst nichts bewegt. Das Bild wird nur auf dem Gerät ausgewertet und nicht gespeichert.',kiai:'Laute Musik oder andere im Raum können versehentlich weiterschalten. Der Ton wird nicht gespeichert.',body:'Zum Beispiel im Armband am Oberarm. Das Handy muss fest sitzen, sonst wackelt es nach. Der Bildschirm muss an bleiben.',time:'Funktioniert überall, auch in der Claude-App.'};
 
 /* Einstellungen */
-const S={g:6,parts:['kihon','kata'],mode:'cam',hold:2.5,secs:30,sens:1,prep:8,mix:false,tab:'train',own:'',jp:'ja',pron:'',v:0,rate:1,krate:1.5,khold:.6,kpause:3,kturn:true,kn:'Heian Sandan',prog:'gruen',progs:[{id:'gruen',name:'6. Kyu, grüner Gürtel',text:`ZK vor 5x Sanbon-Zuki
+const S={g:6,parts:['kihon','kata'],mode:'cam',hold:2.5,secs:30,sens:1,prep:8,mix:false,tab:'train',own:'',jp:'ja',pron:'',v:0,rate:1,khold:.6,kpause:3,kturn:true,kn:'Heian Sandan',prog:'gruen',progs:[{id:'gruen',name:'6. Kyu, grüner Gürtel',text:`ZK vor 5x Sanbon-Zuki
 KK zurück 5x Shuto-Uke / ZK Gyaku-Tate-Nukite
 ZK vor 5x Yoko-Uraken Jodan (Arm bleibt stehen) / Gyaku-Zuki
 ZK zurück 5x Age-Uke / Gyaku-Zuki
@@ -227,7 +227,7 @@ function render(){
  $('mhint').textContent=HINT[S.mode];
  const sl=(id,t,min,max,st,u)=>`<label class="sl" for="s-${id}"><span>${t}: <output id="o-${id}">${String(S[id]).replace('.',',')}</output>${u}</span><input type="range" id="s-${id}" min="${min}" max="${max}" step="${st}" value="${S[id]}"></label>`;
  $('sliders').innerHTML=(S.mode==='cam'||S.mode==='body'?sl('hold','So lange still stehen',.3,6,.1,' Sekunden'):'')+(S.mode==='time'?sl('secs','Zeit pro Übung',10,180,5,' Sekunden'):sl('sens','Empfindlichkeit',.5,2,.25,'×'))+sl('prep','Vorlauf bis zur ersten Ansage',3,30,1,' Sekunden')+sl('rate','Sprechtempo',.7,2,.1,'×');
- $('ksliders').innerHTML=sl('krate','Sprechtempo in der Kata',.7,2.5,.1,'×')+(S.mode==='cam'||S.mode==='body'?sl('khold','Stillstand bis zur nächsten Technik',.2,3,.1,' Sekunden'):S.mode==='time'?sl('kpause','Pause bis zur nächsten Technik',.5,8,.5,' Sekunden'):'');$('kturn').setAttribute('aria-pressed',S.kturn);
+ $('ksliders').innerHTML=(S.mode==='cam'||S.mode==='body'?sl('khold','Stillstand bis zur nächsten Technik',.1,3,.1,' Sekunden'):S.mode==='time'?sl('kpause','Pause bis zur nächsten Technik',.5,8,.5,' Sekunden'):'');$('kturn').setAttribute('aria-pressed',S.kturn);
  $('mix').setAttribute('aria-pressed',S.mix);list();
  $('katas').innerHTML=Object.keys(K).map(k=>`<button data-v="${k}" aria-pressed="${k===S.kn}">${k.replace('Heian ','')}</button>`).join('');
  if(S.tab==='kata')kata();else idle();
@@ -349,7 +349,7 @@ async function begin(items){
  const base=[];for(let s=S.prep;s>0;s--){$('stat').textContent=`Start in ${s}. ${mode==='cam'||mode==='body'?'Stell dich ruhig hin.':''}`;ring(1-s/S.prep);if(s<=3)beep(520,.1);for(let k=0;k<10;k++){await sleep(100);if(run!==R)return;if(s<=2&&s>0)base.push(D.raw)}if(R.skip)break}
  base.sort((a,b)=>a-b);D.base=base[base.length>>1]||0;if(mode==='cam')D.base=Math.min(D.base,.03);
  while(run===R&&R.i<items.length){const e=items[R.i];R.skip=false;R.jump=0;show(R,e);
-  $('stat').textContent='Ansage';let said=false,vor=0;const step=e.type==='step';say(e.say,step?S.krate:S.rate).then(ok=>{said=true;if(run===R)$('mutemsg').hidden=ok},()=>said=true);
+  $('stat').textContent='Ansage';let said=false,vor=0;const step=e.type==='step';say(e.say).then(ok=>{said=true;if(run===R)$('mutemsg').hidden=ok},()=>said=true);
   while(!said&&!R.skip){await sleep(60);if(run!==R)return;if(step&&D.v>=1)vor+=.06}
   if(R.skip)hush();else await waitDone(R,e,vor);
   if(run!==R)return;if(R.jump){if(R.jump<0)R.i=Math.max(0,R.i-1);continue}R.done++;
