@@ -2,7 +2,8 @@
 
 Trainings-App für Shotokan-Karate. Sie sagt die nächste Übung an und schaltet weiter, sobald du fertig bist: per Kamera (Stillstand), Kiai, Bewegungssensor im Handy am Körper oder nach fester Zeit.
 
-- Prüfungsprogramm vom 8. bis 3. Kyu
+- Prüfungsprogramm Kihon: 9., 8. und 6. bis 1. Kyu sowie 1. Dan
+- DKV-Programm mit Kata und Kumite vom 8. bis 3. Kyu
 - Heian Shodan bis Heian Godan Schritt für Schritt
 - Eigene Trainingsprogramme anlegen und bearbeiten
 

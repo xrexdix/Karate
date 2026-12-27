@@ -57,10 +57,11 @@ ol{list-style:none;padding:0;margin:0}#list li button,#moves li button{width:100
 <div class="row" style="margin-top:8px"><button id="test">Ton testen</button></div><p class="mute" id="tmsg" role="status" style="margin-top:6px"></p>
 <h2>Eigene Programme</h2><div class="row" id="progs"></div>
 <div id="edit" hidden><label for="pname">Name</label><input id="pname" maxlength="60" autocomplete="off"><label for="ptext">Übungen, eine pro Zeile</label><textarea id="ptext" rows="11" spellcheck="false"></textarea>
-<p class="mute">Kürzel werden ausgesprochen: ZK, KK, KB, SD, NA, dazu vor, zurück oder seitlich und 5x. Ein / heißt „dann“, Hinweise kommen in Klammern. „Kata Heian Sandan“ sagt die ganze Kata an, „Heian Sandan Schritt für Schritt“ jede Technik einzeln.</p>
+<p class="mute">Kürzel werden ausgesprochen: ZK, KK, KB, SD, NA, dazu v (nach vorne), r (nach hinten) oder seitlich und 5x. Ein / heißt „dann“, Hinweise kommen in Klammern. „Kata Heian Sandan“ sagt die ganze Kata an, „Heian Sandan Schritt für Schritt“ jede Technik einzeln.</p>
 <div class="row" style="margin-top:10px"><button id="pok">Fertig</button><button id="pdel">Programm löschen</button></div></div>
 <div class="row" id="pbar" style="margin-top:8px"><button id="pedit">Programm bearbeiten</button></div><p class="mute" id="saved" role="status"></p>
-<h2>Prüfungsprogramm zum</h2><div class="row" id="grades"></div>
+<h2>Prüfungsprogramm Kihon und Kumite</h2><div class="row" id="buch"></div><p class="mute" id="bhint" style="margin-top:8px"></p>
+<h2>DKV-Programm mit Kata und Kumite</h2><div class="row" id="grades"></div>
 <div id="exam"><h2>Was soll angesagt werden?</h2><div class="row" id="parts"></div><div class="row" style="margin-top:8px"><button id="pcopy">Als eigenes Programm kopieren</button></div></div>
 <h2>Wann geht es weiter?</h2><div class="opt" id="modes"></div>
 <p class="mute" id="mhint" style="margin-top:10px"></p>
@@ -81,10 +82,10 @@ ol{list-style:none;padding:0;margin:0}#list li button,#moves li button{width:100
 </main>
 <script>
 {
-const VERSION='1.9';
+const VERSION='2.0';
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const ST={ZK:'Zenkutsu-Dachi',KK:'Kokutsu-Dachi',KB:'Kiba-Dachi',HS:'Heisoku-Dachi',KO:'Kosa-Dachi',RE:'Renoji-Dachi',EIN:'auf einem Bein',SH:'Shizentai'};
-const DIR={v:'vorwärts',r:'rückwärts',s:'seitwärts',o:''};
+const DIR={v:'nach vorne',r:'nach hinten',s:'seitwärts',o:''};
 /* [Blickrichtung, x, y, Stellung, vorderes Bein, Technik, Zusatz] */
 const K={
 'Heian Shodan':[
@@ -137,6 +138,86 @@ const PARTS={kihon:'Kihon',kata:'Ganze Kata',step:'Kata Schritt für Schritt',ku
 const MODES={cam:['Kamera','Handy hinstellen. Stehst du still, geht es weiter.'],kiai:['Kiai','Ein lauter Kiai schaltet weiter.'],body:['Handy am Körper','Nutzt den Sensor im Handy, nicht in der Uhr.'],time:['Feste Zeit','Nach Ablauf kommt die nächste Übung.']};
 const HINT={cam:'Stell das Handy so auf, dass du ganz im Bild bist und sich sonst nichts bewegt. Das Bild wird nur auf dem Gerät ausgewertet und nicht gespeichert.',kiai:'Laute Musik oder andere im Raum können versehentlich weiterschalten. Der Ton wird nicht gespeichert.',body:'Zum Beispiel im Armband am Oberarm. Das Handy muss fest sitzen, sonst wackelt es nach. Der Bildschirm muss an bleiben.',time:'Funktioniert überall, auch in der Claude-App.'};
 
+/* Prüfungsprogramm Kihon und Kumite, nach dem Buch des Nutzers. v = nach vorne, r = nach hinten */
+const BUCH=[
+{id:'buch-9',name:'9. Kyu',g:'Weiß',b:'#dfe3ea',start:'',text:`Shizentai 6x Choku-Zuki
+Shizentai 6x Age-Uke
+Shizentai 6x Soto-Ude-Uke (Ausholbewegung nach dem Block)
+Shizentai 6x Gedan-Barai
+Shizentai 6x Mae-Geri im Stand (rechts und links, Arme seitlich)`},
+{id:'buch-8',name:'8. Kyu',g:'Gelb',b:'#f7d21e',start:'',text:`ZK v Oi-Zuki (Wendung mit Gedan-Barai und Gyaku-Zuki)
+ZK v Gyaku-Zuki
+ZK r Age-Uke
+ZK r Soto-Ude-Uke
+ZK r Gedan-Barai
+KK r Shuto-Uke
+ZK v Mae-Geri-Keage Chudan (Arme in Chudan-Kamae)`},
+{id:'buch-6',name:'6. Kyu',g:'Grün',b:'#2c9a4b',start:'',text:`ZK v Sanbon-Zuki
+KK r Shuto-Uke / ZK Gyaku-Tate-Nukite
+ZK v Yoko-Uraken Jodan (aus Kamae, die Technik bleibt stehen) / Gyaku-Zuki
+ZK r Age-Uke / Gyaku-Zuki
+ZK v Mae-Geri / Gyaku-Zuki (Zuki stehen lassen)
+ZK r Uchi-Ude-Uke / Gyaku-Zuki
+ZK v Mawashi-Geri Chudan aus Kamae
+KB Yoko-Geri Kekomi, 3 Mal mit rechts, 3 Mal mit links, mit Beistellschritt`},
+{id:'buch-5',name:'5. Kyu',g:'Blau',b:'#2f7de0',start:'',text:`ZK v Kizami-Zuki (mit Yori-Ashi) / Oi-Zuki (aus Kamae)
+ZK v Gyaku-Zuki (im Stand) / nach vorne Gyaku-Zuki (mit Schritt)
+ZK r Age-Uke / Gyaku-Age-Empi
+ZK r Gedan-Barai / Gyaku-Mawashi-Empi
+KK r Morote-Uchi-Ude-Uke / ZK Gyaku-Zuki
+KK v Shuto-Uke / ZK Gyaku-Shuto-Uchi Jodan
+ZK v Mae-Ashi-Geri / mit Mawashi-Geri vorgehen (aus Kamae)
+ZK r Ushiro-Geri im Rückwärtsgehen ohne Drehung`},
+{id:'buch-4',name:'4. Kyu',g:'Blau',b:'#2f7de0',start:'',text:`ZK v Oi-Zuki / Gyaku-Zuki
+KK r Uchi-Ude-Uke / ZK Gyaku-Zuki
+ZK r Age-Uke / gleicher Arm Soto-Ude-Uke, mit Ausholbewegung / Gyaku-Zuki
+ZK v Shuto-Uchi / Gyaku-Haito-Uchi
+ZK v Uraken / Yoko-Geri Kekomi (vorderes Bein, mit Beistellschritt) / Gyaku-Zuki
+ZK v Ushiro-Geri
+KB v 6x Ura-Mawashi-Geri (übersetzen), 3 Mal rechts und 3 Mal links, oder wahlweise Ashi-Barai aus dem Zenkutsu-Dachi, 3 Mal rechts und 3 Mal links`},
+{id:'buch-3',name:'3. Kyu',g:'Braun',b:'#7b4a26',start:'',text:`ZK v Oi-Zuki / nach hinten Gedan-Barai / nach vorne Oi-Zuki
+ZK v Gyaku-Zuki / Kizami-Zuki (im Stand) / nach vorne Gyaku-Zuki (aus Kamae)
+KK r Age-Uke / Mae-Ashi-Geri / ZK Gyaku-Zuki
+ZK r Uchi-Ude-Uke / Gyaku-Zuki / Kizami-Zuki
+ZK v Mae-Mawashi-Geri / Ushiro-Geri
+KB v Yoko-Geri-Keage (Beistellschritt) / Kekomi (Beistellschritt) (Wendung, je Seite 2 Mal)
+ZK v Ura-Mawashi-Geri / Gyaku-Zuki, oder wahlweise Ashi-Barai (hinteres Bein) / Gyaku-Zuki`},
+{id:'buch-2',name:'2. Kyu',g:'Braun',b:'#7b4a26',start:'',text:`ZK v Uraken-Uchi / Gyaku-Zuki
+NA r Shuto-Uke / Mae-Ashi-Geri / ZK Gyaku-Tate-Nukite
+ZK r Soto-Ude-Uke / KB Yoko-Empi / Yoko-Uraken-Uchi / ZK Gyaku-Zuki
+SD r Uchi-Ude-Uke / ZK Gyaku-Zuki
+ZK v Aus Chudan-Kamae: Ashi-Barai (vorderes Bein) / Uraken-Uchi / nach vorne Mawashi-Geri / Gyaku-Zuki
+ZK v Aus Chudan-Kamae: Kizami-Zuki (mit Yori-Ashi) / Gyaku-Zuki / nach vorne Ura-Mawashi-Geri, oder wahlweise Kizami-Zuki (mit Yori-Ashi) / Gyaku-Zuki / Ashi-Barai / Gyaku-Zuki
+ZK v Aus Chudan-Kamae: Kizami-Zuki (mit Yori-Ashi) / Ushiro-Geri / Gyaku-Zuki`},
+{id:'buch-1',name:'1. Kyu',g:'Braun',b:'#7b4a26',start:'Alle Übungen aus Kamae.',text:`ZK v Kizami-Zuki (mit Yori-Ashi) / Gyaku-Zuki / nach vorne Oi-Zuki
+KK r Gedan-Barai / Uraken (gleicher Arm, stehen lassen) / ZK Gyaku-Zuki
+SD r Age-Uke / ZK Gyaku-Zuki (Hüfte eindrehen)
+SD r Soto-Uke / ZK Gyaku-Zuki (Hüfte eindrehen)
+SD r Uchi-Ude-Uke / ZK Gyaku-Zuki (Hüfte eindrehen)
+SD r Tate-Shuto-Uke / ZK Gyaku-Zuki (Hüfte eindrehen)
+SD r Gedan-Barai / ZK Gyaku-Zuki (Hüfte eindrehen)
+KK r Shuto-Uke / ZK Shuto-Uchi (gleicher Arm) / Mae-Geri (hinten absetzen) / ZK Gyaku-Haito-Uchi
+ZK v Oi-Zuki / Jodan Te-Nagashi-Uke (nach hinten mit Yori-Ashi, Neko-Ashi-Dachi) / Mae-Mawashi-Geri / Gyaku-Zuki
+ZK v Kizami-Zuki (mit Yori-Ashi) / Ushiro-Geri / Uraken / Gyaku-Zuki
+ZK v Ura-Mawashi-Geri, oder wahlweise Yoko-Geri Kekomi, hinteres Bein`},
+{id:'buch-d1',name:'1. Dan',g:'Schwarz',b:'#111',start:'',text:`ZK v Sanbon-Zuki
+ZK r 2x Age-Uke / Gyaku-Zuki
+ZK r 2x Soto-Uke / Gyaku-Zuki
+ZK v 2x Mae-Geri / Uraken-Uchi
+ZK v 2x Mawashi-Geri / Gyaku-Zuki
+ZK r 2x Uchi-Uke / Gyaku-Zuki
+ZK r 2x Gedan-Barai / Gyaku-Zuki
+ZK v 2x Yoko-Geri Kekomi
+ZK v 2x Ushiro-Geri
+KK r 2x Shuto-Uke / ZK Gyaku-Nukite
+KK r 2x Shuto-Uke / ZK Gyaku-Haito-Uchi
+ZK v Kizami-Zuki (mit Yori-Ashi) / Gyaku-Zuki
+ZK v Mae-Geri Chudan / Uraken / Gyaku-Zuki
+ZK v Gyaku-Zuki (im Stand) / nach vorne Ashi-Barai / Gyaku-Zuki
+ZK v 4x Mawashi-Geri (Jodan oder Chudan), vorne absetzen mit Uraken-Uchi / Gyaku-Zuki (2 Mal Schrittwechsel rechts und links)
+ZK v Ushiro-Geri / Gyaku-Zuki
+ZK v Mae-Mawashi-Geri / nach vorne Ura-Mawashi-Geri / Gyaku-Zuki, oder wahlweise Yoko-Geri-Kekomi / Gyaku-Zuki`}];
+
 /* Einstellungen */
 const S={g:6,parts:['kihon','kata'],mode:'cam',hold:2.5,secs:30,sens:1,prep:8,mix:false,tab:'train',own:'',jp:'ja',pron:'',v:0,rate:1,khold:.6,kpause:3,kturn:true,kn:'Heian Sandan',prog:'gruen',progs:[{id:'gruen',name:'6. Kyu, grüner Gürtel',text:`ZK vor 5x Sanbon-Zuki
 KK zurück 5x Shuto-Uke / ZK Gyaku-Tate-Nukite
@@ -151,7 +232,7 @@ const okProgs=a=>(Array.isArray(a)?a:[]).filter(p=>p&&p.id&&typeof p.text==='str
 /* einmalig ab 1.7: die Kata-Zeile aus dem mitgelieferten Programm nehmen */
 const ohneKata=()=>{for(const p of S.progs)if(p.id==='gruen')p.text=p.text.replace(/\n\s*Kata Heian Sandan\s*$/,'')};
 const oldOwn=()=>{if(S.own.trim()){if(!S.progs.some(p=>p.id==='alt'))S.progs.push({id:'alt',name:'Eigene Übungen',text:S.own});S.own=''}};
-try{const o=JSON.parse(localStorage.getItem('karate-ansage')||'{}');for(const k in S)if(typeof o[k]===typeof S[k])S[k]=o[k];S.parts=(Array.isArray(S.parts)?S.parts:['kihon']).filter(p=>PARTS[p]);if(!G[S.g])S.g=6;if(!K[S.kn])S.kn='Heian Sandan';if(!MODES[S.mode])S.mode='cam';S.progs=okProgs(S.progs);oldOwn();if(!S.progs.some(p=>p.id===S.prog))S.prog=''}catch(e){}
+try{const o=JSON.parse(localStorage.getItem('karate-ansage')||'{}');for(const k in S)if(typeof o[k]===typeof S[k])S[k]=o[k];S.parts=(Array.isArray(S.parts)?S.parts:['kihon']).filter(p=>PARTS[p]);if(!G[S.g])S.g=6;if(!K[S.kn])S.kn='Heian Sandan';if(!MODES[S.mode])S.mode='cam';S.progs=okProgs(S.progs);oldOwn();if(![...S.progs,...BUCH].some(p=>p.id===S.prog))S.prog=''}catch(e){}
 if(!S.v){ohneKata();S.v=1}
 const keep=()=>{try{localStorage.setItem('karate-ansage',JSON.stringify(S))}catch(e){}};
 let ki=0,off=new Set(),run=null,editing=false,dbdoc=null,tts=null,perms=null,blocked={};
@@ -173,7 +254,7 @@ function draw(m,big){
  else if(st==='EIN')feet=foot(-5*s,2,-15*s)+`<path d="M${5*s} 0V-30" stroke="#fff" stroke-width="9" stroke-linecap="round"/>`+foot(5*s,-35,0);
  else feet=foot(-9,-3,-12)+foot(9,-3,12);
  const A=a=>`<path d="M${a*13} 0L${a*5} ${st==='EIN'?-15:-24}" stroke="#fff" stroke-width="7" stroke-linecap="round"/><circle cx="${a*5}" cy="${st==='EIN'?-17:-27}" r="4" fill="#f2c9a5"/>`;
- const belt=G[S.g].b;
+ const belt=(BUCH.find(p=>p.id===S.prog)||G[S.g]).b;
  $('fig').innerHTML=`<circle r="44" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="5"/><circle id="ring" r="44" fill="none" stroke="#fff" stroke-width="5" pathLength="1" stroke-dasharray="0 2" transform="rotate(-90)"/>${feet}<g><g transform="rotate(${tr})"><ellipse rx="17" ry="9.5" fill="#fff" stroke="#0d1530" stroke-width="1"/><path d="M-9 6Q0 11 9 6" stroke="${belt}" stroke-width="4" fill="none"/></g>${arm==='B'?A(-1)+A(1):arm==='L'?A(-1):arm==='R'?A(1):''}<circle r="7.5" fill="#22160f"/><path d="M-3 -7Q0 -11 3 -7" fill="#f2c9a5"/></g>`;
  const x=m?m[1]*50:0,y=m?m[2]*50:big?-105:0;
  $('fig').style.transform=`translate(${x}px,${y}px) rotate(${rot}deg) scale(${big?2.1:.8})`;
@@ -190,23 +271,24 @@ const moveInfo=(kn,i)=>{const m=K[kn][i];return[turnTxt(m,i?K[kn][i-1][0]:0),ST[
 /* Übungsliste */
 const kurz=(m,p)=>{if(!S.kturn)return'';if(m[6]?.tl)return/Blick/.test(m[6].tl)?'Blick wechseln':'links herum';const t=turnOf(m,p),a=Math.abs(t);return t?(a===90?'':a+' ')+(t<0?'links':'rechts'):''};
 const steps=kn=>K[kn].map((m,i)=>({id:kn+i,type:'step',kn,i,name:m[5],sub:moveInfo(kn,i)+(m[6]?.k?'. Kiai':''),say:[kurz(m,i?K[kn][i-1][0]:0),m[5],m[6]?.k?'Kiai!':''].filter(Boolean).join('. ')}));
-const ABK={ZK:ST.ZK,KK:ST.KK,KB:ST.KB,SD:'Sochin-Dachi',NA:'Neko-Ashi-Dachi',FD:'Fudo-Dachi'};
-const WEG=x=>/^(⇒|→|->|=>|vor)/i.test(x)?'vorwärts':/^(⇔|↔|<->|<=>|seit)/i.test(x)?'seitwärts':'rückwärts';
+const ABK={ZK:ST.ZK,KK:ST.KK,KB:ST.KB,SD:'Sochin-Dachi',NA:'Neko-Ashi-Dachi',FD:'Fudo-Dachi',SHIZENTAI:'Shizentai'};
+const WEG=x=>/^(⇒|→|->|=>|vor|v$|nach vorne)/i.test(x)?'nach vorne':/^(⇔|↔|<->|<=>|seit)/i.test(x)?'seitwärts':'nach hinten';
 const wort=t=>t.replace(/\b(ZK|KK|KB|SD|NA|FD)\b/g,m=>'im '+ABK[m]);
 function line(l,id){
  l=l.trim().replace(/^\d+[.)]\s*/,'').slice(0,300);if(!l)return[];
  const kn=Object.keys(K).find(k=>l.toLowerCase().includes(k.toLowerCase()));
  if(kn&&/schritt/i.test(l))return steps(kn).map(e=>({...e,id:id+e.id}));
  if(/^kata\b/i.test(l)||kn&&l.toLowerCase()===kn.toLowerCase()){const n=l.replace(/^kata\b[:\s]*/i,'')||'Kata';return[{id,type:'kata',name:n,sub:'Ganze Kata',say:'Kata. '+n}]}
- const m=l.match(/^(ZK|KK|KB|SD|NA|FD)\b\s*(⇒|⇐|⇔|→|←|↔|<->|<=>|->|<-|=>|<=|vorwärts|vor|zurück|rückwärts|seitlich|seitwärts)?\s*(.*)$/i);
+ const m=l.match(/^(ZK|KK|KB|SD|NA|FD|Shizentai)\b\s*(⇒|⇐|⇔|→|←|↔|<->|<=>|->|<-|=>|<=|vorwärts|vor|zurück|rückwärts|seitlich|seitwärts|nach vorne|nach hinten|[vr](?=\s))?\s*(.*)$/i);
  const pos=m?ABK[m[1].toUpperCase()]+(m[2]?' '+WEG(m[2]):''):'';let t=m?m[3]:l;
  const c=t.match(/^(\d+)\s*[x×]\s*(.*)$/i),mal=c?c[1]+' Mal':'';if(c)t=c[2];
  const hint=x=>/^wendung$/i.test(x.trim())?'mit Wendung':x.trim();
  const notes=[...t.matchAll(/\(([^)]*)\)/g)].map(q=>hint(q[1]));
- const name=wort(t.replace(/\s*\([^)]*\)/g,'').replace(/\s+\/\s+/g,', dann ')).trim()||l;
- const sp=wort(t.replace(/\s*\(([^)]*)\)/g,(_,q)=>', '+hint(q)).replace(/\s+\/\s+/g,'. Dann '));
- return[{id,type:m?'kihon':'own',name,sub:[pos,[mal,...notes].filter(Boolean).join(', ')].filter(Boolean).join('. '),say:[pos,(mal+' '+sp).trim()].filter(Boolean).join('. ')}]}
-const prog=()=>S.progs.find(p=>p.id===S.prog);
+ const folge=/(?<!\d)\/(?!\d)/.test(t.replace(/\([^)]*\)/g,''));/* bei Kombinationen bleibt der Hinweis an seiner Technik */
+ const name=wort(t.replace(/\s*\(([^)]*)\)/g,(_,q)=>folge?' ('+hint(q)+')':'').replace(/(?<!\d)\s*\/\s*(?!\d)/g,', dann ')).trim()||l;
+ const sp=wort(t.replace(/\s*\([^)]*\)|(?<!\d)\s*\/\s*(?!\d)/g,q=>q.includes('(')?', '+hint(q.trim().slice(1,-1)):'. Dann '));
+ return[{id,type:m?'kihon':'own',name,sub:[pos,mal,...(folge?[]:notes)].filter(Boolean).join(', '),say:[pos,(mal+' '+sp).trim()].filter(Boolean).join('. ')}]}
+const prog=()=>S.progs.find(p=>p.id===S.prog)||BUCH.find(p=>p.id===S.prog);
 function build(){const pr=prog();if(pr)return pr.text.split('\n').flatMap((l,i)=>line(l,pr.id+i+l));
  const g=G[S.g],o=[];for(const p in PARTS){if(!S.parts.includes(p))continue;
  if(p==='kihon')o.push(...g.kihon.map((k,i)=>({id:'k'+S.g+i,type:'kihon',name:k[2],sub:[ST[k[0]]+' '+DIR[k[1]],k[3]].filter(Boolean).join('. '),say:`${ST[k[0]]} ${DIR[k[1]]}. ${k[2]}. ${k[3]}`})));
@@ -250,12 +332,15 @@ const msg=t=>{$('msg').hidden=!t;$('msg').textContent=t||'';if(t&&!run)$('msg').
 let sv=0,busy=false,dirty=false,touched=false;
 function progUi(){const pr=prog();if(!pr)editing=false;
  $('progs').innerHTML=S.progs.map(p=>`<button data-v="${esc(p.id)}" aria-pressed="${p===pr}">${esc(p.name)}</button>`).join('')+'<button data-v="+">Neues Programm</button>';
+ const bu=BUCH.includes(pr);if(bu)editing=false;$('buch').innerHTML=BUCH.map(p=>`<button data-v="${p.id}" aria-pressed="${p===pr}">${p.name} <span style="display:inline-block;width:18px;height:8px;border-radius:2px;background:${p.b};border:1px solid ${p===pr?'#fff':'#8a93ad'};vertical-align:middle"></span></button>`).join('');
+ $('bhint').textContent=bu?`${pr.name}, ${pr.g}er Gürtel`.replace('Weißer','weißer').replace(/, (.)/,(m,c)=>', '+c.toLowerCase())+(pr.start?'. '+pr.start:''):'';$('pedit').textContent=bu?'Als eigenes Programm kopieren':'Programm bearbeiten';
  $('edit').hidden=!editing;$('pbar').hidden=!pr||editing;$('exam').hidden=!!pr;$('pdel').textContent='Programm löschen';
  if(pr&&editing){$('pname').value=pr.name;$('ptext').value=pr.text}}
 function store(){touched=dirty=true;keep();clearTimeout(sv);sv=setTimeout(push,900)}
 function add(name,text){const id='p'+Date.now().toString(36);S.progs.push({id,name,text});S.prog=id;editing=true;store();render();$('pname').focus();$('pname').select()}
 pick('progs',v=>{if(v==='+')return add('Neues Programm','');S.prog=v;editing=false;$('saved').textContent='';render()});
-$('pedit').onclick=()=>{editing=true;render()};$('pok').onclick=()=>{editing=false;render();$('lh').scrollIntoView({block:'start'})};
+pick('buch',v=>{S.prog=v;editing=false;$('saved').textContent='';render()});
+$('pedit').onclick=()=>{const p=prog();if(BUCH.includes(p))return add(p.name+', meine Fassung',p.text);editing=true;render()};$('pok').onclick=()=>{editing=false;render();$('lh').scrollIntoView({block:'start'})};
 $('pdel').onclick=()=>{if($('pdel').textContent!=='Wirklich löschen?'){$('pdel').textContent='Wirklich löschen?';return}S.progs=S.progs.filter(p=>p.id!==S.prog);S.prog='';editing=false;store();render()};
 $('pname').addEventListener('input',()=>{const p=prog();if(!p)return;p.name=$('pname').value.trim()||'Ohne Namen';$('progs').querySelector('[aria-pressed=true]').textContent=p.name;store()});
 $('ptext').addEventListener('input',()=>{const p=prog();if(!p)return;p.text=$('ptext').value;store();list()});
@@ -278,7 +363,7 @@ const beep=(fr=880,d=.15)=>{try{if(ac.state!=='running')ac.resume();const o=ac.c
 const limit=(p,ms)=>Promise.race([p,sleep(ms).then(()=>{throw Error('zeit')})]);
 function hush(){try{if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel()}catch(e){}try{tts?.stop()}catch(e){}}
 /* Japanische Begriffe: Wort, Kana für die japanische Stimme, Lautschrift für die deutsche */
-const JA=Object.fromEntries(`zenkutsu ゼンクツ Senkutsu|dachi ダチ Datschi|kokutsu コクツ Kokutsu|kiba キバ Kiba|heisoku ヘイソク Hehsoku|kosa コウサ Kohsa|renoji レノジ Renodschi|shizentai シゼンタイ Schisentai|sochin ソーチン Sohtschin|neko ネコ Neko|ashi アシ Aschi|fudo フドウ Fudoh|oi オイ Oh-i|zuki ヅキ Dsuki|tsuki ツキ Tsuki|gyaku ギャク Gjaku|age アゲ Ahgeh|uke ウケ Ukeh|soto ソト Soto|ude ウデ Udeh|gedan ゲダン Gehdann|barai バライ Barai|shuto シュトウ Schutoh|mae マエ Ma-eh|geri ゲリ Gerri|keage ケアゲ Keh-ahgeh|chudan チュウダン Tschuhdann|jodan ジョウダン Dschohdann|mawashi マワシ Mawaschi|kekomi ケコミ Kekomi|yoko ヨコ Joko|uraken ウラケン Urakenn|sanbon サンボン Sambonn|tate タテ Tateh|nukite ヌキテ Nukiteh|uchi ウチ Utschi|kizami キザミ Kisami|empi エンピ Empi|enpi エンピ Empi|morote モロテ Moroteh|ushiro ウシロ Uschiro|haito ハイトウ Haitoh|ura ウラ Ura|kumite クミテ Kumiteh|kamae カマエ Kama-eh|gamae ガマエ Gama-eh|gohon ゴホン Gohonn|kihon キホン Kihonn|ippon イッポン Ipponn|jiyu ジユウ Dschiju|kaeshi カエシ Ka-eschi|nagashi ナガシ Nagaschi|te テ Teh|tettsui テッツイ Tettsui|hidari ヒダリ Hidari|migi ミギ Migi|haiwan ハイワン Haiwann|osae オサエ Osa-eh|fumikomi フミコミ Fumikomi|kaishu カイシュ Kaischu|juji ジュウジ Dschuhdschi|kakiwake カキワケ Kakiwakeh|hiza ヒザ Hisa|mizu ミズ Misu|nagare ナガレ Nagareh|haishu ハイシュ Haischu|mikazuki ミカヅキ Mikasuki|koho コウホウ Kohoh|manji マンジ Mandschi|kata カタ Kata|heian ヘイアン Heh-ann|shodan ショダン Schodann|nidan ニダン Nidann|sandan サンダン Sandann|yondan ヨンダン Jondann|godan ゴダン Godann|tekki テッキ Tekki|kiai キアイ Ki-ai|yame ヤメ Jameh|taikyoku タイキョク Taikjoku|bassai バッサイ Bassai|dai ダイ Dai|sho ショウ Schoh|kanku カンクウ Kankuh|jion ジオン Dschionn|hangetsu ハンゲツ Hangetsu|bunkai ブンカイ Bunkai|shihon シホン Schihonn|yori ヨリ Jori|suri スリ Suri|tobi トビ Tobi|nami ナミ Nami|hanmi ハンミ Hanmi|hiji ヒジ Hidschi|teisho テイショウ Tehschoh|awase アワセ Awaseh|yama ヤマ Jama|otoshi オトシ Otoschi|sukui スクイ Sukui|kagi カギ Kagi|ren レン Renn|nihon ニホン Nihonn|yoi ヨウイ Joh-i|mokuso モクソウ Moksoh|sensei センセイ Senseh|rei レイ Reh|hajime ハジメ Hadschimeh`.split('|').map(x=>{const[a,b,c]=x.split(' ');return[a,[b,c]]}));
+const JA=Object.fromEntries(`zenkutsu ゼンクツ Senkutsu|dachi ダチ Datschi|kokutsu コクツ Kokutsu|kiba キバ Kiba|heisoku ヘイソク Hehsoku|kosa コウサ Kohsa|renoji レノジ Renodschi|shizentai シゼンタイ Schisentai|sochin ソーチン Sohtschin|neko ネコ Neko|ashi アシ Aschi|fudo フドウ Fudoh|oi オイ Oh-i|zuki ヅキ Dsuki|tsuki ツキ Tsuki|gyaku ギャク Gjaku|age アゲ Ahgeh|uke ウケ Ukeh|soto ソト Soto|ude ウデ Udeh|gedan ゲダン Gehdann|barai バライ Barai|shuto シュトウ Schutoh|mae マエ Ma-eh|geri ゲリ Gerri|keage ケアゲ Keh-ahgeh|chudan チュウダン Tschuhdann|jodan ジョウダン Dschohdann|mawashi マワシ Mawaschi|kekomi ケコミ Kekomi|yoko ヨコ Joko|uraken ウラケン Urakenn|sanbon サンボン Sambonn|tate タテ Tateh|nukite ヌキテ Nukiteh|uchi ウチ Utschi|kizami キザミ Kisami|empi エンピ Empi|enpi エンピ Empi|morote モロテ Moroteh|ushiro ウシロ Uschiro|haito ハイトウ Haitoh|ura ウラ Ura|kumite クミテ Kumiteh|kamae カマエ Kama-eh|gamae ガマエ Gama-eh|gohon ゴホン Gohonn|kihon キホン Kihonn|ippon イッポン Ipponn|jiyu ジユウ Dschiju|kaeshi カエシ Ka-eschi|nagashi ナガシ Nagaschi|te テ Teh|tettsui テッツイ Tettsui|hidari ヒダリ Hidari|migi ミギ Migi|haiwan ハイワン Haiwann|osae オサエ Osa-eh|fumikomi フミコミ Fumikomi|kaishu カイシュ Kaischu|juji ジュウジ Dschuhdschi|kakiwake カキワケ Kakiwakeh|hiza ヒザ Hisa|mizu ミズ Misu|nagare ナガレ Nagareh|haishu ハイシュ Haischu|mikazuki ミカヅキ Mikasuki|koho コウホウ Kohoh|manji マンジ Mandschi|kata カタ Kata|heian ヘイアン Heh-ann|shodan ショダン Schodann|nidan ニダン Nidann|sandan サンダン Sandann|yondan ヨンダン Jondann|godan ゴダン Godann|tekki テッキ Tekki|kiai キアイ Ki-ai|yame ヤメ Jameh|taikyoku タイキョク Taikjoku|bassai バッサイ Bassai|dai ダイ Dai|sho ショウ Schoh|kanku カンクウ Kankuh|jion ジオン Dschionn|hangetsu ハンゲツ Hangetsu|bunkai ブンカイ Bunkai|shihon シホン Schihonn|choku チョク Tschoku|yori ヨリ Jori|suri スリ Suri|tobi トビ Tobi|nami ナミ Nami|hanmi ハンミ Hanmi|hiji ヒジ Hidschi|teisho テイショウ Tehschoh|awase アワセ Awaseh|yama ヤマ Jama|otoshi オトシ Otoschi|sukui スクイ Sukui|kagi カギ Kagi|ren レン Renn|nihon ニホン Nihonn|yoi ヨウイ Joh-i|mokuso モクソウ Moksoh|sensei センセイ Senseh|rei レイ Reh|hajime ハジメ Hadschimeh`.split('|').map(x=>{const[a,b,c]=x.split(' ');return[a,[b,c]]}));
 const stimme=l=>{const v=speechSynthesis.getVoices().filter(x=>new RegExp('^'+l,'i').test(x.lang)&&!/eddy|flo\b|grandma|grandpa|oma\b|opa\b|reed|rocko|sandy|shelley/i.test(x.name||''));
  return v.find(x=>/premium|enhanced|erweitert/i.test(x.name||''))||v.find(x=>/anna|kyoko|google/i.test(x.name||''))||v[0]||speechSynthesis.getVoices().find(x=>new RegExp('^'+l,'i').test(x.lang))};
 /* zerlegt den Text in deutsche und japanische Stücke */
@@ -340,7 +425,7 @@ async function openSensor(mode){
 /* Ablauf */
 let lock;
 async function begin(items){
- if(run||!items.length)return;msg('');unlock(S.mode);say('Mach dich bereit.');
+ if(run||!items.length)return;msg('');unlock(S.mode);say('Mach dich bereit.'+(items[0].type==='step'?'':' '+(BUCH.find(p=>p.id===S.prog)?.start||'')));
  const mode=S.mode,R=run={items,mode,i:0,paused:false,skip:false,t0:Date.now(),done:0};
  render();$('name').textContent='Mach dich bereit';$('sub').textContent='';$('pos').textContent='';$('next').textContent='Zuerst: '+items[0].name;$('stat').textContent='';$('mutemsg').hidden=true;idle();scrollTo(0,0);
  if(mode!=='time')try{await ask({cam:'camera',kiai:'microphone',body:'motion'}[mode]);if(run!==R)return;await openSensor(mode);if(run!==R){D.stop();return}}catch(e){
